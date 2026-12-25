@@ -381,15 +381,18 @@ function track(name, data){
 // nothing is shown and nothing else on the page is affected.
 const GC_SITE="https://hollistonledger.goatcounter.com", townCache=new Map();
 const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
+// Each total is asked for on its own, so a name with no counts yet (or one refused request) can't sink the rest.
 function gcCount(path){
-  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json").then(r=>r.ok ? r.json() : {count:0}).then(j=>parseInt(String(j && j.count).replace(/\D/g,""),10)||0);
+  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json")
+    .then(r=>r.ok ? r.json().then(j=>({n:parseInt(String(j && j.count).replace(/\D/g,""),10)||0, why:""})) : {n:0, why:String(r.status)})
+    .catch(()=>({n:0, why:"no answer"}));
 }
 function townStats(id,size,num){
   const base=pageName(id,size,num), hit=townCache.get(base);
   if(hit && Date.now()-hit.at<300000) return Promise.resolve(hit.v);
   if(typeof fetch!=="function") return Promise.resolve(null);
   return Promise.all(["solve","result-under","result-par","result-over"].map(k=>gcCount(base+"/"+k)))
-    .then(a=>{ const v={solved:a[0], under:a[1], par:a[2], over:a[3]}; townCache.set(base,{at:Date.now(), v}); return v; }).catch(()=>null);
+    .then(a=>{ const v={solved:a[0].n, under:a[1].n, par:a[2].n, over:a[3].n, why:a[0].why}; if(!v.why) townCache.set(base,{at:Date.now(), v}); return v; }).catch(()=>null);
 }
 // A thin bar in three parts: under par, par, over.
 function splitBar(v){
@@ -939,7 +942,17 @@ function renderScores(){
   // everyone's results for the current number, one row per size
   const town=$("#town-body"); town.textContent=""; town.hidden=true;
   Promise.all(Object.keys(GAMES).map(id=>Promise.all(GAMES[id].sizes.map(s=>townStats(id,s[0],TODAY_NUM))))).then(all=>{
-    if($("#v-scores").hidden || !all.some(g=>g.some(v=>v && v.solved>0))) return;
+    if($("#v-scores").hidden) return;
+    if(!all.some(g=>g.some(v=>v && v.solved>0))){
+      // During the preview only: say why nothing can be shown, so it can be put right before the launch.
+      if(!PREVIEW) return;
+      const why=[...new Set([].concat(...all).map(v=>v ? v.why : "no answer"))];
+      const say=why.includes("403") ? "The counting service refused (403). Its visitor-count setting looks off or unsaved."
+        : why.includes("no answer") ? "No answer from the counting service. Something on this device or network is blocking it."
+        : why.every(x=>x==="") ? "The counting service answered, with no solves counted yet."
+        : "The counting service has nothing under these names (code "+why.filter(Boolean).join(", ")+").";
+      town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Not showing yet. "+say)); town.hidden=false; return;
+    }
     town.textContent=""; town.append(el("h2",null,"Everyone, "+(PREVIEW?"preview":"No. "+TODAY_NUM)));
     Object.keys(GAMES).forEach((id,gi)=>{ town.append(el("p","cap",GAMES[id].title)); const rows=el("div","townrows");
       GAMES[id].sizes.forEach((s,si)=>{ const v=all[gi][si]||{solved:0,under:0,par:0,over:0};
