@@ -386,17 +386,19 @@ function track(name, data){
 // This needs the service's "visitor counts" setting switched on. If the totals can't be read, for any reason,
 // nothing is shown and nothing else on the page is affected.
 const GC_SITE="https://hollistonledger.goatcounter.com", townCache=new Map();
+// Only the page at its real address can reach the counting service. A copy anywhere else (a preview, a saved file) can't.
+const LIVE=location.hostname===SITE;
 const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
 // Each total is asked for on its own, so a name with no counts yet (or one refused request) can't sink the rest.
 function gcCount(path){
-  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json", {cache:"no-store"})
+  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json")
     .then(r=>r.ok ? r.json().then(j=>({n:parseInt(String(j && j.count).replace(/\D/g,""),10)||0, why:""})) : {n:0, why:String(r.status)})
     .catch(()=>({n:0, why:"no answer"}));
 }
 function townStats(id,size,num){
   const base=pageName(id,size,num), hit=townCache.get(base);
   if(hit && Date.now()-hit.at<300000) return Promise.resolve(hit.v);
-  if(typeof fetch!=="function") return Promise.resolve(null);
+  if(!LIVE || typeof fetch!=="function") return Promise.resolve(null);
   return Promise.all(["solve","under","par","over"].map(k=>gcCount("/everyone/"+base+"/"+k)))
     .then(a=>{ const v={solved:a[0].n, under:a[1].n, par:a[2].n, over:a[3].n, why:a[0].why}; if(!v.why) townCache.set(base,{at:Date.now(), v}); return v; }).catch(()=>null);
 }
@@ -414,7 +416,7 @@ function paintTown(box,v){
   const split=v.under+v.par+v.over;
   box.append(el("p","cap","Everyone so far"));
   if(split>0) box.append(splitBar(v));
-  box.append(el("p","fine", v.solved+(v.solved===1?" solve":" solves")+(split>0 ? ": "+v.under+" under par, "+v.par+" at par, "+v.over+" over" : "")));
+  box.append(el("p","fine", v.solved+(v.solved===1?" solve":" solves")+(split>0 ? ": "+v.under+" under par, "+v.par+" at par, "+v.over+" over" : "")+". Updated every few hours."));
 }
 const timeBand=s=>s<30?"under 30s":s<60?"30-60s":s<120?"1-2m":s<300?"2-5m":s<600?"5-10m":"over 10m";
 
@@ -956,9 +958,12 @@ function renderScores(){
     if(!all.some(g=>g.some(v=>v && v.solved>0))){
       // During the preview only: say why nothing can be shown, so it can be put right before the launch.
       if(!PREVIEW) return;
+      if(!LIVE){ town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Everyone's results show only on the live page at "+SITE+". This copy can't reach the counting service.")); town.hidden=false; return; }
       town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Not showing yet. Checking why\u2026")); town.hidden=false;
       gcProbe().then(pr=>{
-        const say=pr.total==null ? "This page was not allowed to read the totals ("+pr.why+"), though the counting service's setting is on."
+        const say=pr.total==null ? (pr.why==="no answer" ? "Something on this device stopped the page from reaching the counting service, most likely an ad or tracker blocker. Allow this site in the blocker, then reload."
+            : pr.why==="403" ? "The counting service refused: its visitor-count setting is off."
+            : "The counting service answered with an error ("+pr.why+").")
           : "Reading works: the counting service shows "+pr.total+" visits in all. It has no solves yet under the names this page now uses. Clear your scores, solve a page, and look again in a few minutes.";
         if(!$("#v-scores").hidden && !town.querySelector(".townrows")) town.lastChild.textContent="Not showing yet. "+say;
       });
@@ -969,7 +974,7 @@ function renderScores(){
       GAMES[id].sizes.forEach((s,si)=>{ const v=all[gi][si]||{solved:0,under:0,par:0,over:0};
         rows.append(el("span",null,s[1]), v.under+v.par+v.over>0 ? splitBar(v) : el("div","split"), el("span","num",String(v.solved))); });
       town.append(rows); });
-    town.append(el("p","fine","Green is under par, yellow is par, red is over. The figure is how many solved it."));
+    town.append(el("p","fine","Green is under par, yellow is par, red is over. The figure is how many solved it. Updated every few hours."));
     town.hidden=false;
   });
 }
