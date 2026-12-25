@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Libre+Baskerville:wght@400;700&family=Merriweather:wght@400;700&display=swap">
 <script>try{var t=localStorage.getItem("ledger-puzzles-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
-:root{--paper:#f4f2ed;--sheet:#fbfaf6;--leaf:#fbf0d2;--ink:#1b1b1b;--muted:#5f5a52;--rule:#d3ccbd;--red:#b3261e;--green:#1f6b45;--crease:#eadbb0;--posted:#eee0b9;--hi:rgba(255,255,255,.55);--lo:rgba(0,0,0,.2);--ease:cubic-bezier(.3,0,.1,1);--spring:cubic-bezier(.3,1.5,.5,1)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161513;--sheet:#1e1c19;--leaf:#27241e;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#36312a;--posted:#353029;--hi:rgba(255,255,255,.07);--lo:rgba(0,0,0,.55);color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#161513;--sheet:#1e1c19;--leaf:#27241e;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#36312a;--posted:#353029;--hi:rgba(255,255,255,.07);--lo:rgba(0,0,0,.55);color-scheme:dark}
+:root{--paper:#f4f2ed;--sheet:#fbfaf6;--leaf:#fbf0d2;--ink:#1b1b1b;--muted:#5f5a52;--rule:#d3ccbd;--red:#b3261e;--green:#1f6b45;--crease:#eadbb0;--posted:#eee0b9;--hi:rgba(255,255,255,.55);--lo:rgba(0,0,0,.2);--gold:#b98f14;--ease:cubic-bezier(.3,0,.1,1);--spring:cubic-bezier(.3,1.5,.5,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161513;--sheet:#1e1c19;--leaf:#27241e;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#36312a;--posted:#353029;--hi:rgba(255,255,255,.07);--lo:rgba(0,0,0,.55);--gold:#d8b64a;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#161513;--sheet:#1e1c19;--leaf:#27241e;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#36312a;--posted:#353029;--hi:rgba(255,255,255,.07);--lo:rgba(0,0,0,.55);--gold:#d8b64a;color-scheme:dark}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 "Merriweather",Georgia,serif}
@@ -234,6 +234,16 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 .sharetext{margin:10px 0 0;padding:8px 10px;white-space:pre-wrap;border:1px dashed var(--muted);border-radius:4px;font-size:13px;user-select:all;-webkit-user-select:all}
 .more{display:flex;gap:18px;margin:14px 0 0;font-size:13.5px}
 
+.town{margin-top:14px}
+.town .cap{margin:0 0 6px}
+.town .fine{margin:6px 0 0}
+.split{display:flex;gap:2px;height:10px;border-radius:99px;overflow:hidden;background:var(--rule)}
+.split i{display:block;flex:0 0 0;min-width:3px;animation:grow .5s var(--ease) both;transform-origin:left}
+.split .u{background:var(--green)}
+.split .p{background:var(--gold)}
+.split .o{background:var(--red)}
+.townrows{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:13px}
+
 /* scores */
 .block{margin-top:18px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -302,8 +312,9 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 <section class="view" id="v-balance" hidden></section>
 <section class="view" id="v-scores" hidden>
   <div id="scores-body"></div>
-  <p class="fine" style="margin-top:18px">Kept on this device only.</p>
+  <p class="fine" style="margin-top:18px">Your scores are kept on this device only.</p>
   <p style="margin:10px 0 0"><button class="btn" id="clear" type="button" hidden>Clear my scores</button></p>
+  <section class="block" id="town-body" style="margin-top:26px" hidden></section>
 </section>
 </main>
 <footer class="foot">
@@ -359,11 +370,38 @@ function track(name, data){
     if(window.umami && typeof window.umami.track==="function") return void window.umami.track(name, d);
     const base=[d.game, d.size, PREVIEW?"preview":"no-"+String(d.num).padStart(3,"0")].join("/"), paths=[base+"/"+name];
     if(name==="start" && d.col) paths.push(base+"/first-fold-column-"+d.col);
-    if(name==="solve") paths.push(base+"/"+(d.over>0 ? "over-par-by-"+Math.min(d.over,9) : d.over<0 ? "under-par-by-"+(-d.over) : "at-par"), base+"/time-"+d.time, base+"/wear-"+(d.wear|0));
+    if(name==="solve") paths.push(base+"/"+(d.over>0 ? "over-par-by-"+Math.min(d.over,9) : d.over<0 ? "under-par-by-"+(-d.over) : "at-par"), base+"/time-"+d.time, base+"/wear-"+(d.wear|0), base+"/result-"+(d.over<0 ? "under" : d.over>0 ? "over" : "par"));
     paths.forEach(p=>gcQueue.push({path:p.replace(/\s+/g,"-"), title:name, event:true}));
     if(gcQueue.length>40) gcQueue.splice(0, gcQueue.length-40);
     gcFlush();
   }catch(_){}
+}
+// ---- how everyone did: the same counts, read back from the counting service. ----
+// This needs the service's "visitor counts" setting switched on. If the totals can't be read, for any reason,
+// nothing is shown and nothing else on the page is affected.
+const GC_SITE="https://hollistonledger.goatcounter.com", townCache=new Map();
+const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
+function gcCount(path){
+  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json").then(r=>r.ok ? r.json() : {count:0}).then(j=>parseInt(String(j && j.count).replace(/\D/g,""),10)||0);
+}
+function townStats(id,size,num){
+  const base=pageName(id,size,num), hit=townCache.get(base);
+  if(hit && Date.now()-hit.at<300000) return Promise.resolve(hit.v);
+  if(typeof fetch!=="function") return Promise.resolve(null);
+  return Promise.all(["solve","result-under","result-par","result-over"].map(k=>gcCount(base+"/"+k)))
+    .then(a=>{ const v={solved:a[0], under:a[1], par:a[2], over:a[3]}; townCache.set(base,{at:Date.now(), v}); return v; }).catch(()=>null);
+}
+// A thin bar in three parts: under par, par, over.
+function splitBar(v){
+  const bar=el("div","split"); [["u",v.under],["p",v.par],["o",v.over]].forEach(([cls,n])=>{ if(n>0){ const s=el("i",cls); s.style.flexGrow=String(n); bar.append(s); } });
+  bar.setAttribute("role","img"); bar.setAttribute("aria-label",v.under+" under par, "+v.par+" at par, "+v.over+" over"); return bar;
+}
+function paintTown(box,v){
+  box.textContent=""; box.hidden=!(v && v.solved>0); if(box.hidden) return;
+  const split=v.under+v.par+v.over;
+  box.append(el("p","cap","Everyone so far"));
+  if(split>0) box.append(splitBar(v));
+  box.append(el("p","fine", v.solved+(v.solved===1?" solve":" solves")+(split>0 ? ": "+v.under+" under par, "+v.par+" at par, "+v.over+" over" : "")));
 }
 const timeBand=s=>s<30?"under 30s":s<60?"30-60s":s<120?"1-2m":s<300?"2-5m":s<600?"5-10m":"over 10m";
 
@@ -687,7 +725,7 @@ function buildView(id){
     +'<div class="paperwrap" data-el="wrap"><div class="pshadow" data-el="shadow"></div><section class="sheet" data-el="sheet" aria-label="'+g.sheetLabel+'"><div class="wearlayer" data-el="wear" aria-hidden="true"></div><div data-el="board"></div><p class="cond" data-el="cond"></p><div class="stamp" data-el="stamp" hidden>'+g.stamp+'</div></section></div>'
     +'<p class="meter"><span data-el="status" role="status" aria-live="polite"></span><span data-el="count"></span></p>'
     +'<div class="actions"><button class="btn" type="button" data-act="reset">'+g.resetLabel+'</button><span class="pager"><button class="btn" type="button" data-act="prev" aria-label="The day before">\u2039</button><button class="btn" type="button" data-act="next" aria-label="The day after">\u203a</button></span></div>'
-    +'<section class="result" data-el="result" hidden><h3 data-el="head"></h3><div class="pills" data-el="pills"></div><p class="trail" data-el="trail"></p><p class="fine key">Green is under par, yellow is par, red is over. The mark beside it is the paper or the books.</p><ul class="pairs" data-el="list"></ul><p class="fine" data-el="note"></p><div class="onward" data-el="onward"></div><p class="sharetext" data-el="share" hidden></p><p class="more" data-el="more"></p></section>';
+    +'<section class="result" data-el="result" hidden><h3 data-el="head"></h3><div class="pills" data-el="pills"></div><p class="trail" data-el="trail"></p><p class="fine key">Green is under par, yellow is par, red is over. The mark beside it is the paper or the books.</p><ul class="pairs" data-el="list"></ul><p class="fine" data-el="note"></p><div class="town" data-el="town" hidden></div><div class="onward" data-el="onward"></div><p class="sharetext" data-el="share" hidden></p><p class="more" data-el="more"></p></section>';
   part(id,"board").addEventListener("click", e=>{
     const c=cur[id]; if(!c || c.won) return;
     const move=g.tap(part(id,"board"), c.pz, c.st, e.target); if(!move) return;
@@ -791,6 +829,8 @@ function fillResult(id){
   const more=part(id,"more"); more.textContent="";
   if(next){ const a=el("a",null,GAMES[other].title); a.href="#"+other; more.append(a); }
   const s=el("a",null,"Scores"); s.href="#scores"; more.append(s);
+  part(id,"town").hidden=true;
+  townStats(id,c.size,c.num).then(v=>{ if(cur[id]===c) paintTown(part(id,"town"), v); });
 }
 
 function win(id){
@@ -896,6 +936,18 @@ function renderScores(){
     block.append(days);
   }
   $("#clear").hidden=!any; $("#clear").textContent="Clear my scores"; delete $("#clear").dataset.armed;
+  // everyone's results for the current number, one row per size
+  const town=$("#town-body"); town.textContent=""; town.hidden=true;
+  Promise.all(Object.keys(GAMES).map(id=>Promise.all(GAMES[id].sizes.map(s=>townStats(id,s[0],TODAY_NUM))))).then(all=>{
+    if($("#v-scores").hidden || !all.some(g=>g.some(v=>v && v.solved>0))) return;
+    town.textContent=""; town.append(el("h2",null,"Everyone, "+(PREVIEW?"preview":"No. "+TODAY_NUM)));
+    Object.keys(GAMES).forEach((id,gi)=>{ town.append(el("p","cap",GAMES[id].title)); const rows=el("div","townrows");
+      GAMES[id].sizes.forEach((s,si)=>{ const v=all[gi][si]||{solved:0,under:0,par:0,over:0};
+        rows.append(el("span",null,s[1]), v.under+v.par+v.over>0 ? splitBar(v) : el("div","split"), el("span","num",String(v.solved))); });
+      town.append(rows); });
+    town.append(el("p","fine","Green is under par, yellow is par, red is over. The figure is how many solved it."));
+    town.hidden=false;
+  });
 }
 
 // ---- getting around ----
