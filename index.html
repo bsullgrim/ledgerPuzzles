@@ -391,11 +391,18 @@ const LIVE=location.hostname===SITE;
 const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
 // Each total is asked for on its own, so a name with no counts yet (or one refused request) can't sink the rest.
 function gcCount(path){
-  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json")
+  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json", {cache:"no-store"})
     .then(r=>r.ok ? r.json().then(j=>({n:parseInt(String(j && j.count).replace(/\D/g,""),10)||0, why:""})) : {n:0, why:String(r.status)})
     .catch(()=>({n:0, why:"no answer"}));
 }
+// The counting service holds each total for about four hours, and a name asked for before anyone has solved it is
+// held as zero. So the page asks only for a puzzle whose day is over: the first ask then gets the whole day.
+// (The preview has one running total and no days, so it is asked for as it stands.)
+const townOpen=num=>PREVIEW || num<TODAY_NUM;
+// The counting script loaded, so nothing on this device is blocking the service.
+const canCount=()=>LIVE && !!window.goatcounter && typeof window.goatcounter.count==="function";
 function townStats(id,size,num){
+  if(!townOpen(num)) return Promise.resolve(null);
   const base=pageName(id,size,num), hit=townCache.get(base);
   if(hit && Date.now()-hit.at<300000) return Promise.resolve(hit.v);
   if(!LIVE || typeof fetch!=="function") return Promise.resolve(null);
@@ -411,10 +418,10 @@ function splitBar(v){
   const bar=el("div","split"); [["u",v.under],["p",v.par],["o",v.over]].forEach(([cls,n])=>{ if(n>0){ const s=el("i",cls); s.style.flexGrow=String(n); bar.append(s); } });
   bar.setAttribute("role","img"); bar.setAttribute("aria-label",v.under+" under par, "+v.par+" at par, "+v.over+" over"); return bar;
 }
-function paintTown(box,v){
+function paintTown(box,v,num){
   box.textContent=""; box.hidden=!(v && v.solved>0); if(box.hidden) return;
   const split=v.under+v.par+v.over;
-  box.append(el("p","cap","Everyone so far"));
+  box.append(el("p","cap",PREVIEW ? "Everyone so far" : "Everyone, No. "+num));
   if(split>0) box.append(splitBar(v));
   box.append(el("p","fine", v.solved+(v.solved===1?" solve":" solves")+(split>0 ? ": "+v.under+" under par, "+v.par+" at par, "+v.over+" over" : "")+". Updated every few hours."));
 }
@@ -844,8 +851,9 @@ function fillResult(id){
   const more=part(id,"more"); more.textContent="";
   if(next){ const a=el("a",null,GAMES[other].title); a.href="#"+other; more.append(a); }
   const s=el("a",null,"Scores"); s.href="#scores"; more.append(s);
-  part(id,"town").hidden=true;
-  townStats(id,c.size,c.num).then(v=>{ if(cur[id]===c) paintTown(part(id,"town"), v); });
+  const town=part(id,"town"); town.textContent=""; town.hidden=true;
+  if(townOpen(c.num)) townStats(id,c.size,c.num).then(v=>{ if(cur[id]===c) paintTown(town, v, c.num); });
+  else if(canCount()){ town.append(el("p","fine","How everyone did on No. "+c.num+" goes up on the Scores tab on "+longDate(dateOfNum(c.num+1))+".")); town.hidden=false; }
 }
 
 function win(id){
@@ -951,9 +959,9 @@ function renderScores(){
     block.append(days);
   }
   $("#clear").hidden=!any; $("#clear").textContent="Clear my scores"; delete $("#clear").dataset.armed;
-  // everyone's results for the current number, one row per size
-  const town=$("#town-body"); town.textContent=""; town.hidden=true;
-  Promise.all(Object.keys(GAMES).map(id=>Promise.all(GAMES[id].sizes.map(s=>townStats(id,s[0],TODAY_NUM))))).then(all=>{
+  // everyone's results, one row per size: for the puzzle of the day before, whose day is over (see townOpen)
+  const town=$("#town-body"), townNum=PREVIEW ? TODAY_NUM : TODAY_NUM-1; town.textContent=""; town.hidden=true;
+  if(townNum>=1) Promise.all(Object.keys(GAMES).map(id=>Promise.all(GAMES[id].sizes.map(s=>townStats(id,s[0],townNum))))).then(all=>{
     if($("#v-scores").hidden) return;
     if(!all.some(g=>g.some(v=>v && v.solved>0))){
       // During the preview only: say why nothing can be shown, so it can be put right before the launch.
@@ -964,17 +972,17 @@ function renderScores(){
         const say=pr.total==null ? (pr.why==="no answer" ? "Something on this device stopped the page from reaching the counting service, most likely an ad or tracker blocker. Allow this site in the blocker, then reload."
             : pr.why==="403" ? "The counting service refused: its visitor-count setting is off."
             : "The counting service answered with an error ("+pr.why+").")
-          : "Reading works: the counting service shows "+pr.total+" visits in all. It has no solves yet under the names this page now uses. Clear your scores, solve a page, and look again in a few minutes.";
+          : "Reading works: the counting service shows "+pr.total+" visits in all. It has no solves yet under the names this page now uses. Clear your scores and solve a page. The counting service holds each total for about four hours, so look again after that.";
         if(!$("#v-scores").hidden && !town.querySelector(".townrows")) town.lastChild.textContent="Not showing yet. "+say;
       });
       return;
     }
-    town.textContent=""; town.append(el("h2",null,"Everyone, "+(PREVIEW?"preview":"No. "+TODAY_NUM)));
+    town.textContent=""; town.append(el("h2",null,"Everyone, "+(PREVIEW?"preview":"No. "+townNum)));
     Object.keys(GAMES).forEach((id,gi)=>{ town.append(el("p","cap",GAMES[id].title)); const rows=el("div","townrows");
       GAMES[id].sizes.forEach((s,si)=>{ const v=all[gi][si]||{solved:0,under:0,par:0,over:0};
         rows.append(el("span",null,s[1]), v.under+v.par+v.over>0 ? splitBar(v) : el("div","split"), el("span","num",String(v.solved))); });
       town.append(rows); });
-    town.append(el("p","fine","Green is under par, yellow is par, red is over. The figure is how many solved it. Updated every few hours."));
+    town.append(el("p","fine",(PREVIEW ? "" : "No. "+townNum+" was the puzzle for "+longDate(dateOfNum(townNum))+". ")+"Green is under par, yellow is par, red is over. The figure is how many solved it. Updated every few hours."));
     town.hidden=false;
   });
 }
