@@ -389,6 +389,41 @@ const GC_SITE="https://hollistonledger.goatcounter.com", townCache=new Map();
 // Only the page at its real address can reach the counting service. A copy anywhere else (a preview, a saved file) can't.
 const LIVE=location.hostname===SITE;
 const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
+
+// ---- the Ledger's own counter ----
+// A small service of the Ledger's own that takes in a solve and hands back a puzzle's totals (see counter/ in
+// the repo). It keeps counts only. While this address is empty the page works without it: everyone's results
+// then come from the counting service above, a day behind.
+const COUNTER="";
+const counted=()=>!!COUNTER && LIVE && typeof fetch==="function";
+const puzzleName=num=>PREVIEW ? "preview" : "no-"+String(num).padStart(3,"0");
+const countCache=new Map(), countFlying=new Map(); let countBusy=Promise.resolve();
+// Give up on the counter after eight seconds, so a stalled request never holds anything else up.
+const countWait=()=>typeof AbortSignal!=="undefined" && AbortSignal.timeout ? {signal:AbortSignal.timeout(8000)} : {};
+function countKeep(j){ if(j && j.totals && typeof j.p==="string"){ countCache.set(j.p,{at:Date.now(), totals:j.totals}); return j.totals; } return null; }
+// One solve. The answer carries the puzzle's new totals, this solve included.
+function countSend(id,size,num,moves){
+  if(!counted()) return;
+  try{
+    countBusy=fetch(COUNTER+"/solve",Object.assign({method:"POST", headers:{"Content-Type":"text/plain"}, keepalive:true, body:JSON.stringify({p:puzzleName(num), g:id, s:size, m:moves})}, countWait()))
+      .then(r=>r.ok ? r.json() : null).then(countKeep).catch(()=>null);
+  }catch(_){}
+}
+// A puzzle's totals by size and number of moves, {"fold/easy":{"2":9,"3":4}, ...}, or null if the counter can't be reached.
+function countRead(num){
+  const p=puzzleName(num);
+  return countBusy.then(()=>{
+    const hit=countCache.get(p); if(hit && Date.now()-hit.at<20000) return hit.totals;
+    if(!countFlying.has(p)) countFlying.set(p, fetch(COUNTER+"/totals?p="+encodeURIComponent(p), countWait()).then(r=>r.ok ? r.json() : null).then(countKeep).catch(()=>null).then(v=>{ countFlying.delete(p); return v; }));
+    return countFlying.get(p);
+  });
+}
+// One size's counts -> how many solved it, and the split against par.
+function countSplit(hist,par){
+  const v={solved:0, under:0, par:0, over:0, why:""};
+  for(const k in hist||{}){ const m=+k, n=+hist[k]||0; if(!(n>0)) continue; v.solved+=n; if(m<par) v.under+=n; else if(m===par) v.par+=n; else v.over+=n; }
+  return v;
+}
 // Each total is asked for on its own, so a name with no counts yet (or one refused request) can't sink the rest.
 function gcCount(path){
   return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json", {cache:"no-store"})
@@ -398,11 +433,13 @@ function gcCount(path){
 // The counting service holds each total for about four hours, and a name asked for before anyone has solved it is
 // held as zero. So the page asks only for a puzzle whose day is over: the first ask then gets the whole day.
 // (The preview has one running total and no days, so it is asked for as it stands.)
-const townOpen=num=>PREVIEW || num<TODAY_NUM;
+// The Ledger's own counter has no such delay, so with it any puzzle can be asked for.
+const townOpen=num=>counted() || PREVIEW || num<TODAY_NUM;
 // The counting script loaded, so nothing on this device is blocking the service.
 const canCount=()=>LIVE && !!window.goatcounter && typeof window.goatcounter.count==="function";
 function townStats(id,size,num){
   if(!townOpen(num)) return Promise.resolve(null);
+  if(counted()) return countRead(num).then(t=>t ? countSplit(t[id+"/"+size], GAMES[id].make(size,num).par) : null).catch(()=>null);
   const base=pageName(id,size,num), hit=townCache.get(base);
   if(hit && Date.now()-hit.at<300000) return Promise.resolve(hit.v);
   if(!LIVE || typeof fetch!=="function") return Promise.resolve(null);
@@ -421,9 +458,9 @@ function splitBar(v){
 function paintTown(box,v,num){
   box.textContent=""; box.hidden=!(v && v.solved>0); if(box.hidden) return;
   const split=v.under+v.par+v.over;
-  box.append(el("p","cap",PREVIEW ? "Everyone so far" : "Everyone, No. "+num));
+  box.append(el("p","cap",PREVIEW || (counted() && num===TODAY_NUM) ? "Everyone so far" : "Everyone, No. "+num));
   if(split>0) box.append(splitBar(v));
-  box.append(el("p","fine", v.solved+(v.solved===1?" solve":" solves")+(split>0 ? ": "+v.under+" under par, "+v.par+" at par, "+v.over+" over" : "")+". Updated every few hours."));
+  box.append(el("p","fine", v.solved+(v.solved===1?" solve":" solves")+(split>0 ? ": "+v.under+" under par, "+v.par+" at par, "+v.over+" over" : "")+(counted() ? "." : ". Updated every few hours.")));
 }
 const timeBand=s=>s<30?"under 30s":s<60?"30-60s":s<120?"1-2m":s<300?"2-5m":s<600?"5-10m":"over 10m";
 
@@ -863,6 +900,7 @@ function win(id){
     store.results[k]={m:c.moves, p:c.pz.par, s:secs, d:TODAY, t:c.num===TODAY_NUM?1:0, w:g.wear(c.st)};
     delete store.progress[k]; saveStore();
     track("solve",{game:id, size:c.size, num:c.num, moves:c.moves, over:c.moves-c.pz.par, time:timeBand(secs), wear:g.stage(c.pz,c.st), day:c.num===TODAY_NUM?"same day":"archive"});
+    countSend(id, c.size, c.num, c.moves);
   }
   const delay=calm() ? 0 : g.winDelay(c.pz), clean=c.moves<=c.pz.min && g.stage(c.pz,c.st)===0;
   part(id,"sheet").classList.remove("still"); part(id,"stamp").style.setProperty("--sd", Math.max(0,delay-320)+"ms");
@@ -960,13 +998,16 @@ function renderScores(){
   }
   $("#clear").hidden=!any; $("#clear").textContent="Clear my scores"; delete $("#clear").dataset.armed;
   // everyone's results, one row per size: for the puzzle of the day before, whose day is over (see townOpen)
-  const town=$("#town-body"), townNum=PREVIEW ? TODAY_NUM : TODAY_NUM-1; town.textContent=""; town.hidden=true;
+  const town=$("#town-body"), townNum=PREVIEW || counted() ? TODAY_NUM : TODAY_NUM-1; town.textContent=""; town.hidden=true;
   if(townNum>=1) Promise.all(Object.keys(GAMES).map(id=>Promise.all(GAMES[id].sizes.map(s=>townStats(id,s[0],townNum))))).then(all=>{
     if($("#v-scores").hidden) return;
     if(!all.some(g=>g.some(v=>v && v.solved>0))){
       // During the preview only: say why nothing can be shown, so it can be put right before the launch.
       if(!PREVIEW) return;
       if(!LIVE){ town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Everyone's results show only on the live page at "+SITE+". This copy can't reach the counting service.")); town.hidden=false; return; }
+      if(counted()){
+        town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine", all.some(g=>g.some(v=>v)) ? "Nothing counted yet. Solve a page and it shows here." : "Not showing yet. The Ledger's counter did not answer.")); town.hidden=false; return;
+      }
       town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Not showing yet. Checking why\u2026")); town.hidden=false;
       gcProbe().then(pr=>{
         const say=pr.total==null ? (pr.why==="no answer" ? "Something on this device stopped the page from reaching the counting service, most likely an ad or tracker blocker. Allow this site in the blocker, then reload."
@@ -982,7 +1023,7 @@ function renderScores(){
       GAMES[id].sizes.forEach((s,si)=>{ const v=all[gi][si]||{solved:0,under:0,par:0,over:0};
         rows.append(el("span",null,s[1]), v.under+v.par+v.over>0 ? splitBar(v) : el("div","split"), el("span","num",String(v.solved))); });
       town.append(rows); });
-    town.append(el("p","fine",(PREVIEW ? "" : "No. "+townNum+" was the puzzle for "+longDate(dateOfNum(townNum))+". ")+"Green is under par, yellow is par, red is over. The figure is how many solved it. Updated every few hours."));
+    town.append(el("p","fine",(PREVIEW || counted() ? "" : "No. "+townNum+" was the puzzle for "+longDate(dateOfNum(townNum))+". ")+"Green is under par, yellow is par, red is over. The figure is how many solved it."+(counted() ? "" : " Updated every few hours.")));
     town.hidden=false;
   });
 }

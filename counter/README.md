@@ -1,0 +1,27 @@
+# Ledger Puzzles counter
+
+The small service behind "Everyone so far" on [puzzles.hollistonledger.com](https://puzzles.hollistonledger.com), from The Holliston Ledger.
+
+It does two things: takes in a solve, and hands back a puzzle's totals.
+
+## What it keeps
+
+One line per puzzle, game, size and number of moves, with a count. For example: No. 12, The Fold, easy, 3 folds: 14.
+
+It keeps no names, no reader or device identifiers, no network addresses and no logs of its own.
+
+## How it is guarded
+
+- Only the puzzle page may send a solve from a browser.
+- It accepts only a puzzle that exists: "preview" before the first day, then No. 1 through the current number.
+- Moves must be a whole number; a very long game is counted as 200.
+
+These stop the casual case. The totals are for fun, not for the record.
+
+## Running it
+
+- `npm install`, then `npm test`. The tests start the service locally with Cloudflare's own runtime and local storage. No account or key is needed.
+- `npm run dev` runs it at `http://127.0.0.1:8787`.
+- Cloudflare puts a new version up when a push changes this folder. The counts live in storage built into the service (a Durable Object with SQLite), so there is no database to set up.
+
+The rules live in `src/rules.js`. Keep `FIRST_DAY` and the sizes there in step with the puzzle page.

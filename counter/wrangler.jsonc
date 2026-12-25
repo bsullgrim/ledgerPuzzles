@@ -1,0 +1,14 @@
+{
+  // The Holliston Ledger's puzzle counter. Cloudflare puts a new version up whenever a push changes this folder.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ledger-puzzles-counter",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The counts live in storage built into the service itself (a Durable Object with SQLite). Nothing to set up by hand.
+  "durable_objects": {
+    "bindings": [{ "name": "TALLY", "class_name": "Tally" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tally"] }]
+}

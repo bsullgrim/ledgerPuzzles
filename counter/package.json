@@ -1,0 +1,13 @@
+{
+  "name": "ledger-puzzles-counter",
+  "private": true,
+  "description": "Counts solves for The Holliston Ledger's puzzles. Keeps counts only: no names, no reader identifiers.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test --test-concurrency=1 test/rules.test.mjs test/service.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}
