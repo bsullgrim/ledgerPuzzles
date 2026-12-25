@@ -389,7 +389,7 @@ const GC_SITE="https://hollistonledger.goatcounter.com", townCache=new Map();
 const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
 // Each total is asked for on its own, so a name with no counts yet (or one refused request) can't sink the rest.
 function gcCount(path){
-  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json")
+  return fetch(GC_SITE+"/counter/"+encodeURIComponent(path)+".json", {cache:"no-store"})
     .then(r=>r.ok ? r.json().then(j=>({n:parseInt(String(j && j.count).replace(/\D/g,""),10)||0, why:""})) : {n:0, why:String(r.status)})
     .catch(()=>({n:0, why:"no answer"}));
 }
@@ -400,12 +400,10 @@ function townStats(id,size,num){
   return Promise.all(["solve","under","par","over"].map(k=>gcCount("/everyone/"+base+"/"+k)))
     .then(a=>{ const v={solved:a[0].n, under:a[1].n, par:a[2].n, over:a[3].n, why:a[0].why}; if(!v.why) townCache.set(base,{at:Date.now(), v}); return v; }).catch(()=>null);
 }
-// A direct check of the service, used only to explain a blank panel during the preview. A picture loads without
-// the permission a page needs to read numbers, so it tells "refused" apart from "not allowed to read".
-function gcProbe(){
-  const img=new Promise(res=>{ const i=new Image(); i.onload=()=>res(true); i.onerror=()=>res(false); i.src=GC_SITE+"/counter/TOTAL.png?"+Date.now(); setTimeout(()=>res(false),8000); });
-  return Promise.all([img, gcCount("TOTAL")]).then(a=>({img:a[0], total:a[1].why ? null : a[1].n, why:a[1].why}));
-}
+// A direct check of the service, used only to explain a blank panel during the preview: can this page read the
+// site total? (The service answers a name it has never seen with an error the page isn't allowed to read, so
+// "no answer" for one page's totals can simply mean nobody has solved that page under its current name.)
+function gcProbe(){ return gcCount("TOTAL").then(a=>({total:a.why ? null : a.n, why:a.why})); }
 // A thin bar in three parts: under par, par, over.
 function splitBar(v){
   const bar=el("div","split"); [["u",v.under],["p",v.par],["o",v.over]].forEach(([cls,n])=>{ if(n>0){ const s=el("i",cls); s.style.flexGrow=String(n); bar.append(s); } });
@@ -960,9 +958,8 @@ function renderScores(){
       if(!PREVIEW) return;
       town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Not showing yet. Checking why\u2026")); town.hidden=false;
       gcProbe().then(pr=>{
-        const say=!pr.img ? "The counting service did not hand over the site total. Either its visitor-count setting is off or was not saved, or this device is blocking it."
-          : pr.total==null ? "The setting is on, but this page was not allowed to read the totals ("+pr.why+")."
-          : "The counting service answers ("+pr.total+" visits in all), but has no solves yet under the names this page now uses. Solve a page and look again in a few minutes.";
+        const say=pr.total==null ? "This page was not allowed to read the totals ("+pr.why+"), though the counting service's setting is on."
+          : "Reading works: the counting service shows "+pr.total+" visits in all. It has no solves yet under the names this page now uses. Clear your scores, solve a page, and look again in a few minutes.";
         if(!$("#v-scores").hidden && !town.querySelector(".townrows")) town.lastChild.textContent="Not showing yet. "+say;
       });
       return;
