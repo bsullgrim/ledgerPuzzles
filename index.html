@@ -368,10 +368,16 @@ function track(name, data){
   try{
     const d=data||{};
     if(window.umami && typeof window.umami.track==="function") return void window.umami.track(name, d);
-    const base=[d.game, d.size, PREVIEW?"preview":"no-"+String(d.num).padStart(3,"0")].join("/"), paths=[base+"/"+name];
+    const base=[d.game, d.size, PREVIEW?"preview":"no-"+String(d.num).padStart(3,"0")].join("/"), paths=name==="solve" ? [] : [base+"/"+name], pages=[];
     if(name==="start" && d.col) paths.push(base+"/first-fold-column-"+d.col);
-    if(name==="solve") paths.push(base+"/"+(d.over>0 ? "over-par-by-"+Math.min(d.over,9) : d.over<0 ? "under-par-by-"+(-d.over) : "at-par"), base+"/time-"+d.time, base+"/wear-"+(d.wear|0), base+"/result-"+(d.over<0 ? "under" : d.over>0 ? "over" : "par"));
+    if(name==="solve"){
+      paths.push(base+"/"+(d.over>0 ? "over-par-by-"+Math.min(d.over,9) : d.over<0 ? "under-par-by-"+(-d.over) : "at-par"), base+"/time-"+d.time, base+"/wear-"+(d.wear|0));
+      // The totals the page reads back ("Everyone so far") go out as page names with a leading slash,
+      // which is the kind of name the counting service's visitor counter is documented to look up.
+      pages.push("/everyone/"+base+"/solve", "/everyone/"+base+"/"+(d.over<0 ? "under" : d.over>0 ? "over" : "par"));
+    }
     paths.forEach(p=>gcQueue.push({path:p.replace(/\s+/g,"-"), title:name, event:true}));
+    pages.forEach(p=>gcQueue.push({path:p, title:"Everyone: "+name, event:false}));
     if(gcQueue.length>40) gcQueue.splice(0, gcQueue.length-40);
     gcFlush();
   }catch(_){}
@@ -391,8 +397,14 @@ function townStats(id,size,num){
   const base=pageName(id,size,num), hit=townCache.get(base);
   if(hit && Date.now()-hit.at<300000) return Promise.resolve(hit.v);
   if(typeof fetch!=="function") return Promise.resolve(null);
-  return Promise.all(["solve","result-under","result-par","result-over"].map(k=>gcCount(base+"/"+k)))
+  return Promise.all(["solve","under","par","over"].map(k=>gcCount("/everyone/"+base+"/"+k)))
     .then(a=>{ const v={solved:a[0].n, under:a[1].n, par:a[2].n, over:a[3].n, why:a[0].why}; if(!v.why) townCache.set(base,{at:Date.now(), v}); return v; }).catch(()=>null);
+}
+// A direct check of the service, used only to explain a blank panel during the preview. A picture loads without
+// the permission a page needs to read numbers, so it tells "refused" apart from "not allowed to read".
+function gcProbe(){
+  const img=new Promise(res=>{ const i=new Image(); i.onload=()=>res(true); i.onerror=()=>res(false); i.src=GC_SITE+"/counter/TOTAL.png?"+Date.now(); setTimeout(()=>res(false),8000); });
+  return Promise.all([img, gcCount("TOTAL")]).then(a=>({img:a[0], total:a[1].why ? null : a[1].n, why:a[1].why}));
 }
 // A thin bar in three parts: under par, par, over.
 function splitBar(v){
@@ -946,12 +958,14 @@ function renderScores(){
     if(!all.some(g=>g.some(v=>v && v.solved>0))){
       // During the preview only: say why nothing can be shown, so it can be put right before the launch.
       if(!PREVIEW) return;
-      const why=[...new Set([].concat(...all).map(v=>v ? v.why : "no answer"))];
-      const say=why.includes("403") ? "The counting service refused (403). Its visitor-count setting looks off or unsaved."
-        : why.includes("no answer") ? "No answer from the counting service. Something on this device or network is blocking it."
-        : why.every(x=>x==="") ? "The counting service answered, with no solves counted yet."
-        : "The counting service has nothing under these names (code "+why.filter(Boolean).join(", ")+").";
-      town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Not showing yet. "+say)); town.hidden=false; return;
+      town.textContent=""; town.append(el("h2",null,"Everyone, preview"), el("p","fine","Not showing yet. Checking why\u2026")); town.hidden=false;
+      gcProbe().then(pr=>{
+        const say=!pr.img ? "The counting service did not hand over the site total. Either its visitor-count setting is off or was not saved, or this device is blocking it."
+          : pr.total==null ? "The setting is on, but this page was not allowed to read the totals ("+pr.why+")."
+          : "The counting service answers ("+pr.total+" visits in all), but has no solves yet under the names this page now uses. Solve a page and look again in a few minutes.";
+        if(!$("#v-scores").hidden && !town.querySelector(".townrows")) town.lastChild.textContent="Not showing yet. "+say;
+      });
+      return;
     }
     town.textContent=""; town.append(el("h2",null,"Everyone, "+(PREVIEW?"preview":"No. "+TODAY_NUM)));
     Object.keys(GAMES).forEach((id,gi)=>{ town.append(el("p","cap",GAMES[id].title)); const rows=el("div","townrows");
