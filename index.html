@@ -392,9 +392,9 @@ const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).pad
 
 // ---- the Ledger's own counter ----
 // A small service of the Ledger's own that takes in a solve and hands back a puzzle's totals (see counter/ in
-// the repo). It keeps counts only. While this address is empty the page works without it: everyone's results
-// then come from the counting service above, a day behind.
-const COUNTER="";
+// the repo). It keeps counts only. If this address is ever emptied the page works without it: everyone's
+// results then come from the counting service above, a day behind.
+const COUNTER="https://ledger-puzzles-counter.grimsley-ben.workers.dev";
 const counted=()=>!!COUNTER && LIVE && typeof fetch==="function";
 const puzzleName=num=>PREVIEW ? "preview" : "no-"+String(num).padStart(3,"0");
 const countCache=new Map(), countFlying=new Map(); let countBusy=Promise.resolve();
