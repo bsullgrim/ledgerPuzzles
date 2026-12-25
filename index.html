@@ -10,152 +10,235 @@
 <!-- Play counts, without cookies or names (GoatCounter). The page sends its counts through this script. -->
 <script data-goatcounter="https://hollistonledger.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Libre+Baskerville:wght@400;700&family=Merriweather:wght@400;700&display=swap">
+<script>try{var t=localStorage.getItem("ledger-puzzles-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
-:root{--paper:#f4f2ed;--sheet:#fbfaf6;--ink:#1b1b1b;--muted:#5f5a52;--rule:#d3ccbd;--red:#b3261e;--green:#1f6b45;--crease:#e6e0d2;--posted:#ece8dd}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161513;--sheet:#1e1c19;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#2d2a25;--posted:#2b2824;color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#161513;--sheet:#1e1c19;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#2d2a25;--posted:#2b2824;color-scheme:dark}
+:root{--paper:#f4f2ed;--sheet:#fbfaf6;--leaf:#fbf0d2;--ink:#1b1b1b;--muted:#5f5a52;--rule:#d3ccbd;--red:#b3261e;--green:#1f6b45;--crease:#eadbb0;--posted:#eee0b9;--hi:rgba(255,255,255,.55);--lo:rgba(0,0,0,.2);--ease:cubic-bezier(.3,0,.1,1);--spring:cubic-bezier(.3,1.5,.5,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161513;--sheet:#1e1c19;--leaf:#27241e;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#36312a;--posted:#353029;--hi:rgba(255,255,255,.07);--lo:rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#161513;--sheet:#1e1c19;--leaf:#27241e;--ink:#ece7dc;--muted:#a69f92;--rule:#3b3832;--red:#ee7f76;--green:#74c298;--crease:#36312a;--posted:#353029;--hi:rgba(255,255,255,.07);--lo:rgba(0,0,0,.55);color-scheme:dark}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 "Merriweather",Georgia,serif}
 .wrap{max-width:560px;margin:0 auto;padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-button{font:inherit;color:inherit;cursor:pointer}
-a{color:inherit}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}
 .num{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 /* masthead and sections */
-.mast{border-bottom:3px double var(--ink);padding-bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.eyebrow{display:block;font:700 11px/1.2 "Merriweather",Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin:0 0 6px;text-decoration:none}
+.mast{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:3px double var(--ink)}
+.eyebrow{display:block;margin:0 0 3px;font:italic 400 14px/1.2 "Libre Baskerville",Georgia,serif;color:var(--red);text-decoration:none}
 h1{font:700 30px/1.1 "Libre Baskerville",Georgia,serif;margin:0}
+.mastside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .dateline{margin:0;color:var(--muted);font-size:12.5px;text-align:right;line-height:1.35}
-.tabs{display:flex;border-bottom:1px solid var(--ink)}
-.tabs a{flex:1 1 0;min-width:0;text-align:center;padding:11px 2px 8px;font:700 11.5px/1.2 "Merriweather",Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
-.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--red)}
-.view{animation:viewin .28s ease}
-@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.switch{position:relative;flex:none;width:52px;height:28px;padding:0;border:1px solid var(--ink);border-radius:99px;background:none}
+.switch::before{content:"";position:absolute;inset:-9px}
+.switch .knob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .36s var(--spring)}
+.switch[aria-checked="true"] .knob{transform:translateX(24px)}
+.switch svg{position:absolute;inset:0;margin:auto;width:13px;height:13px;fill:none;stroke:var(--paper);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s ease,transform .36s var(--ease)}
+.switch .moon{opacity:0;transform:rotate(-70deg) scale(.5)}
+.switch[aria-checked="true"] .sun{opacity:0;transform:rotate(70deg) scale(.5)}
+.switch[aria-checked="true"] .moon{opacity:1;transform:none}
+.tabs{position:relative;display:flex;border-bottom:1px solid var(--ink)}
+.tabs a{flex:1 1 0;min-width:0;text-align:center;padding:12px 2px 10px;font:700 13px/1.2 "Merriweather",Georgia,serif;color:var(--muted);text-decoration:none;transition:color .2s ease}
+.tabs a[aria-current="page"]{color:var(--ink)}
+.inkbar{position:absolute;left:0;bottom:-1px;width:25%;height:3px;background:var(--red);transform:translateX(calc(var(--tab,0)*100%));transition:transform .36s var(--spring)}
+.view{animation:viewin .26s var(--ease)}
+@keyframes viewin{from{opacity:0;transform:translateX(var(--dx,0px))}}
 h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
-.lede{margin:14px 0 0}
-.notice{margin:12px 0 0;padding:10px 12px;border:1px dashed var(--red);border-radius:4px;font-size:13.5px}
 .fine{color:var(--muted);font-size:13px;margin:8px 0 0}
-.btn{display:inline-block;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;background:none;font-size:14px;text-decoration:none;line-height:1.3}
+.fine.center{text-align:center;margin-top:16px}
+.notice{margin:14px 0 0;padding:9px 12px;border:1px dashed var(--red);border-radius:4px;font-size:13.5px}
+.btn{display:inline-block;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;background:none;font-size:14px;text-decoration:none;line-height:1.3;transition:transform .12s ease,opacity .2s ease}
 .btn.solid{background:var(--ink);color:var(--paper);font-weight:700}
-.btn:disabled{opacity:.35;cursor:default}
+.btn:disabled{opacity:.3;cursor:default}
+.btn:not(:disabled):active,.chip:active,.sizes button:active,.help:active{transform:scale(.96)}
 
-/* front page cards */
-.card{position:relative;margin-top:14px;padding:14px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
-.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+/* front page */
+.card{margin-top:14px;padding:14px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.card .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .card p{margin:6px 0 0}
-.card .kind{font:700 11px/1.2 "Merriweather",Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
 .chips{display:flex;gap:6px;margin-top:12px}
-.chip{flex:1 1 0;min-width:0;padding:8px 4px;text-align:center;border:1px solid var(--rule);border-radius:4px;font-size:12.5px;line-height:1.3;text-decoration:none;background:none}
-.chip b{display:block;font-size:13px}
+.chip{flex:1 1 0;min-width:0;padding:8px 4px;text-align:center;border:1px solid var(--rule);border-radius:4px;font-size:13px;font-weight:700;line-height:1.3;text-decoration:none;transition:transform .12s ease}
+.chip small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .chip.done{border-color:var(--green);color:var(--green)}
+.chip.done small{color:inherit}
 .card .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
 .card .streak{margin:0;font-size:13px;color:var(--muted)}
-.glyph{display:flex;gap:2px;flex:none;font:700 15px/1 "Libre Baskerville",Georgia,serif}
-.glyph i{font-style:normal;display:grid;place-items:center;width:17px;height:22px;border-bottom:1px solid var(--rule);overflow:hidden}
-.glyph i.gone{animation:gfold 6s ease-in-out infinite}
-@keyframes gfold{0%,30%{width:17px;opacity:1}42%,78%{width:0;opacity:0}90%,100%{width:17px;opacity:1}}
+.glyph{--gw:17px;display:flex;gap:2px;flex:none;font:700 15px/1 "Libre Baskerville",Georgia,serif}
+.glyph i{font-style:normal;display:grid;place-items:center;width:var(--gw);height:22px;border-bottom:1px solid var(--rule);overflow:hidden}
+.glyph i.gone{animation:gfold 5s var(--ease) 2}
+@keyframes gfold{0%,30%{width:var(--gw);opacity:1}42%,78%{width:0;opacity:0}90%,100%{width:var(--gw);opacity:1}}
 .glyph.inks i{width:34px;height:26px;border:1px solid var(--rule);border-radius:3px;font:500 13px/1 "IBM Plex Mono",ui-monospace,monospace;position:relative}
 .glyph.inks span{position:absolute;inset:0;display:grid;place-items:center}
 .glyph.inks .r{color:var(--red)}
-.glyph.inks i:first-child .r,.glyph.inks i:last-child .k{opacity:0;animation:gink 6s ease-in-out infinite}
-.glyph.inks i:first-child .k,.glyph.inks i:last-child .r{animation:gink2 6s ease-in-out infinite}
+.glyph.inks i:first-child .r,.glyph.inks i:last-child .k{opacity:0;animation:gink 5s ease-in-out 2}
+.glyph.inks i:first-child .k,.glyph.inks i:last-child .r{animation:gink2 5s ease-in-out 2}
 @keyframes gink{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
 @keyframes gink2{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
 
 /* a puzzle */
-.ghead{margin-top:14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.issue{margin:0;color:var(--muted);font-size:13px}
-.rules{margin-top:8px;font-size:14px}
-.rules summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
-.rules p{margin:6px 0 0}
-.rules b.r{color:var(--red)}
-.sizes{display:flex;gap:6px;margin-top:10px}
-.sizes button{flex:1 1 0;min-width:0;padding:7px 4px;background:none;border:1px solid var(--rule);border-radius:4px;font-size:12px;line-height:1.3}
-.sizes button b{display:block;font-size:13px}
-.sizes button.done b::after{content:" \2713";color:var(--green)}
-.sizes button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
-.sizes button[aria-pressed="true"].done b::after{color:inherit}
-.sheet{position:relative;margin-top:10px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:12px 10px 10px;overflow:hidden}
-.meter{display:flex;justify-content:space-between;gap:10px;margin:10px 0 0;font-size:13.5px;color:var(--muted)}
+.ghead{margin-top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.issue{margin:3px 0 0;color:var(--muted);font-size:13px}
+.issue .tag{display:inline-block;margin-left:8px;padding:0 7px;border:1px solid var(--rule);border-radius:99px;font-size:11.5px;white-space:nowrap}
+.help{flex:none;width:34px;height:34px;padding:0;border:1px solid var(--rule);border-radius:50%;background:none;font:700 15px/1 "Libre Baskerville",Georgia,serif;transition:background-color .2s ease,color .2s ease,transform .12s ease}
+.help[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.howto{margin-top:10px;padding:14px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;font-size:13.5px;animation:howin .26s var(--ease)}
+@keyframes howin{from{opacity:0;transform:translateY(-6px)}}
+.howto p{margin:0 0 5px}
+.howto p:last-child{margin:0}
+.demo{display:flex;justify-content:center;margin-bottom:12px}
+.demo .glyph{--gw:22px;font-size:19px}
+.demo .glyph i{height:28px}
+.demo .glyph.inks i{width:44px;height:32px;font-size:15px}
+.demo .glyph i.gone,.demo .glyph.inks i *{animation-iteration-count:infinite}
+.sizes{--i:1;position:relative;display:flex;gap:6px;margin-top:12px}
+.sizes::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--i)*((100% - 12px)/3 + 6px));width:calc((100% - 12px)/3);background:var(--ink);border-radius:4px;transition:left .32s var(--ease)}
+.sizes button{position:relative;flex:1 1 0;min-width:0;padding:9px 4px;background:none;border:1px solid var(--rule);border-radius:4px;font-size:13px;font-weight:700;line-height:1.3;transition:color .2s ease,border-color .2s ease,transform .12s ease}
+.sizes button.done::after{content:" \2713";color:var(--green)}
+.sizes button[aria-pressed="true"]{color:var(--paper);border-color:transparent}
+.sizes button[aria-pressed="true"].done::after{color:inherit}
+.paperwrap{position:relative;margin-top:12px;transition:rotate .6s cubic-bezier(.3,1.4,.5,1)}
+.paperwrap.deal{animation:deal .4s cubic-bezier(.2,.8,.3,1)}
+@keyframes deal{from{opacity:0;transform:translateY(-14px) rotate(-1.6deg)}to{opacity:1;transform:none}}
+.paperwrap.toss{animation:toss .28s ease-in forwards}
+@keyframes toss{to{opacity:0;transform:translateX(55%) rotate(10deg)}}
+.paperwrap.thump{animation:thump .24s ease-out}
+@keyframes thump{30%{transform:scale(.98) translateY(1.5px)}}
+.paperwrap.crumple .sheet{animation:crumple .34s ease}
+@keyframes crumple{25%{transform:scale(.982) rotate(.7deg)}60%{transform:scale(1.006) rotate(-.4deg)}}
+.pshadow{position:absolute;inset:0;background:rgba(0,0,0,.34);filter:blur(3px);transform:translateY(2px);border-radius:3px;transition:clip-path .5s ease}
+.sheet{position:relative;background-color:var(--leaf);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");border-radius:2px;padding:14px 10px 28px;overflow:hidden;transition:clip-path .5s ease,background-color .8s ease,padding-bottom .3s ease}
+.cond{position:absolute;left:12px;bottom:7px;margin:0;z-index:2;font:italic 400 11.5px/1.2 "Merriweather",Georgia,serif;color:var(--muted)}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:6}
+.confetti i{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%}
+.wearlayer{position:absolute;inset:0;pointer-events:none;z-index:0}
+.meter{display:flex;justify-content:space-between;gap:10px;margin:12px 0 0;font-size:13.5px;color:var(--muted)}
 .actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:12px}
 .pager{display:flex;gap:6px}
-.pager .btn{padding:10px 11px}
-.stamp{position:absolute;padding:6px 14px;border:3px double var(--green);border-radius:5px;color:var(--green);background:var(--sheet);font:700 17px/1 "Libre Baskerville",Georgia,serif;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;transform:rotate(-8deg);animation:stamp .32s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--sd,0ms)}
+.pager .btn{padding:8px 16px;font-size:19px;line-height:1.1}
+.stamp{position:absolute;z-index:3;padding:6px 14px;border:3px double var(--green);border-radius:5px;color:var(--green);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.6 3.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.6 3.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");font:700 17px/1 "Libre Baskerville",Georgia,serif;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;transform:rotate(-8deg);animation:stamp .32s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--sd,0ms)}
 @keyframes stamp{from{transform:rotate(-8deg) scale(2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
-#v-fold .sheet{transition:padding-bottom .3s ease}
-#v-fold .sheet.won{padding-bottom:58px}
-#v-fold .stamp{right:14px;bottom:12px}
-#v-balance .stamp{top:42%;left:50%;margin:-18px 0 0 -84px;font-size:21px}
+#v-fold .sheet.won{padding-bottom:62px}
+#v-fold .stamp{right:14px;bottom:24px}
+.stamp::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:-62px -16px 0 0,-70px 9px 0 -.5px,66px -13px 0 -.5px,74px 12px 0 0,-20px 26px 0 -.5px,31px -27px 0 0;animation:specks .25s ease-out both;animation-delay:calc(var(--sd,0ms) + 230ms)}
+@keyframes specks{from{opacity:0;transform:scale(.3)}to{opacity:.75;transform:scale(1)}}
+.still .stamp::after{animation:none;opacity:.75}
+#v-balance .stamp{top:42%;left:50%;margin:-18px 0 0 -84px;font-size:21px;background:color-mix(in srgb,var(--leaf) 86%,transparent)}
 .still .stamp{animation:none}
 
 /* The Fold */
-.page{display:grid;row-gap:6px;column-gap:0;justify-content:center;transition:grid-template-columns .3s cubic-bezier(.4,0,.2,1)}
-.page .cell{position:relative;min-width:0;height:52px;padding:0;display:grid;place-items:center;overflow:hidden;background:none;border:0;border-bottom:1px solid var(--rule);font:700 clamp(21px,7.2vw,33px)/1 "Libre Baskerville",Georgia,serif;text-transform:uppercase;transition:border-color .3s}
-.page .ltr{display:block;transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .22s ease}
-.page .cell::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--crease),var(--sheet) 45%,var(--sheet) 55%,var(--crease));border-left:1px dashed var(--muted);border-right:1px dashed var(--muted);opacity:0;transition:opacity .3s}
+.page{position:relative;z-index:1;display:grid;row-gap:6px;column-gap:0;justify-content:center;transition:grid-template-columns .32s var(--ease)}
+.page.flexing{animation:flex .34s ease}
+@keyframes flex{40%{transform:perspective(700px) rotateY(calc(var(--tilt,1)*2deg)) scale(.994)}}
+#v-fold .sheet{background-color:color-mix(in srgb,var(--leaf) calc(100% - var(--age,0)*26%),#b48a45)}
+#v-fold .paperwrap[data-stage="2"]{rotate:-.4deg}
+#v-fold .paperwrap[data-stage="3"]{rotate:.6deg}
+#v-fold .paperwrap[data-stage="4"]{rotate:-.9deg}
+.crease{position:relative;z-index:0;pointer-events:none;margin:-14px 0 -28px;opacity:0;transition:opacity .5s ease;background:
+  linear-gradient(90deg,var(--lo) 0 1px,var(--hi) 1px 2px,transparent 2px) left/3px 100% no-repeat,
+  linear-gradient(270deg,var(--lo) 0 1px,var(--hi) 1px 2px,transparent 2px) right/3px 100% no-repeat,
+  linear-gradient(90deg,rgba(0,0,0,.05),transparent 28% 72%,rgba(0,0,0,.05))}
+.crease[data-n="1"]{opacity:.5}
+.crease[data-n="2"]{opacity:.8}
+.crease[data-n="3"],.crease[data-n="4"]{opacity:1}
+.crease[data-n="3"]::before,.crease[data-n="4"]::before{content:"";position:absolute;top:0;left:-4px;border:4px solid transparent;border-top:8px solid var(--paper)}
+.crease[data-n="4"]::after{content:"";position:absolute;bottom:0;right:-4px;border:4px solid transparent;border-bottom:9px solid var(--paper)}
+.wearlayer>*{position:absolute;opacity:0;transition:opacity .7s ease}
+.sheet:is([data-stage="2"],[data-stage="3"],[data-stage="4"]) .s2,.sheet:is([data-stage="3"],[data-stage="4"]) .s3,.sheet[data-stage="4"] .s4{opacity:1}
+.stain{border-radius:50%;background:radial-gradient(closest-side,rgba(150,105,40,.22),rgba(150,105,40,.08) 60%,transparent)}
+.ring{width:70px;height:70px;border-radius:50%;background:radial-gradient(closest-side,transparent 66%,rgba(120,78,28,.26) 71% 80%,rgba(120,78,28,.09) 86%,transparent 93%)}
+.tear{top:0;width:9px;height:30px;margin-left:-4px;background:var(--paper);clip-path:polygon(0 0,100% 0,62% 24%,78% 45%,40% 66%,58% 84%,46% 100%,34% 80%,22% 58%,44% 38%,26% 18%)}
+.tape{top:5px;width:56px;height:18px;background:linear-gradient(180deg,rgba(255,243,186,.72),rgba(233,214,140,.6));box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 1px 1px rgba(0,0,0,.08)}
+.wearlayer>.ear{opacity:1;transition:width .5s ease,height .5s ease}
+.ear.tr{top:0;right:0;width:var(--e1,0px);height:var(--e1,0px);background:linear-gradient(225deg,transparent 49%,rgba(0,0,0,.28) 50%,color-mix(in srgb,var(--leaf) 82%,#8a6a35) 55%)}
+.ear.bl{bottom:0;left:0;width:var(--e2,0px);height:var(--e2,0px);background:linear-gradient(45deg,transparent 49%,rgba(0,0,0,.28) 50%,color-mix(in srgb,var(--leaf) 82%,#8a6a35) 55%)}
+.page .cell{position:relative;z-index:1;min-width:0;height:52px;padding:0;display:grid;place-items:center;overflow:hidden;background:none;border:0;border-bottom:1px solid var(--rule);font:700 clamp(21px,7.2vw,33px)/1 "Libre Baskerville",Georgia,serif;text-transform:uppercase;transition:border-color .3s}
+.page .ltr{display:block;transition:transform .34s var(--spring),opacity .22s ease}
+.page .cell.turning::after{content:"";position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,var(--lo),transparent 75%);animation:turnshade .34s ease}
+@keyframes turnshade{0%,100%{opacity:0}45%{opacity:1}}
+.page .cell::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--crease),var(--leaf) 45%,var(--leaf) 55%,var(--crease));border-left:1px dashed var(--muted);border-right:1px dashed var(--muted);opacity:0;transition:opacity .3s}
 .page .cell.folded{border-bottom-color:transparent}
 .page .cell.folded::before{opacity:1}
-.page .cell.folded .ltr{transform:rotateY(84deg) scaleX(.2);opacity:0}
+.page .cell.folded .ltr{transform:perspective(220px) rotateY(86deg);opacity:0;transition-timing-function:var(--ease),ease}
 .page.intro .cell:not(.folded) .ltr{animation:setin .42s ease both;animation-delay:calc(var(--c)*28ms + var(--r)*70ms)}
 @keyframes setin{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:none}}
-.tick{display:grid;place-items:center;height:52px;font:700 18px/1 "Merriweather",Georgia,serif;color:var(--green)}
-.tick span{transform:scale(0);transition:transform .28s cubic-bezier(.2,1.6,.4,1)}
-.tick.on span{transform:scale(1)}
+.tick{display:grid;place-items:center;height:52px}
+.tick svg{width:18px;height:18px;fill:none;stroke:var(--green);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tick path{stroke-dasharray:15;stroke-dashoffset:15;transition:stroke-dashoffset .32s var(--ease)}
+.tick.on path{stroke-dashoffset:0}
 .won .page .cell{cursor:default}
 .won .page .cell:not(.folded) .ltr{animation:press .5s ease both;animation-delay:calc(var(--r)*130ms + var(--k)*32ms)}
 @keyframes press{0%{transform:none;color:var(--ink)}45%{transform:translateY(-6px);color:var(--green)}100%{transform:none;color:var(--green)}}
 .won.still .page .cell:not(.folded) .ltr{animation:none;color:var(--green)}
 
 /* Balance the Ledger */
-.grid{position:relative;display:grid;gap:4px}
-.grid .cell{position:relative;aspect-ratio:1;min-width:0;padding:0;display:grid;place-items:center;background:none;border:1px solid var(--rule);border-radius:3px;font-weight:500;font-size:clamp(15px,5vw,22px);line-height:1;transition:color .2s,border-color .2s}
+.grid{position:relative;z-index:1;display:grid;gap:4px}
+.blots{position:absolute;inset:0;pointer-events:none;z-index:2}
+.blot{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:currentColor;color:var(--ink);opacity:.6;border-radius:58% 42% 55% 45%/46% 56% 44% 54%;animation:splat .38s cubic-bezier(.2,1.8,.4,1) both}
+.blot.red{color:var(--red)}
+.blot.v0{box-shadow:calc(var(--s)*.95) calc(var(--s)*-.5) 0 calc(var(--s)*-.32) currentColor,calc(var(--s)*-.7) calc(var(--s)*.85) 0 calc(var(--s)*-.38) currentColor}
+.blot.v1{box-shadow:calc(var(--s)*-.9) calc(var(--s)*-.6) 0 calc(var(--s)*-.3) currentColor,calc(var(--s)*.5) calc(var(--s)*1) 0 calc(var(--s)*-.36) currentColor,calc(var(--s)*1.3) calc(var(--s)*.2) 0 calc(var(--s)*-.42) currentColor}
+.blot.v2{border-radius:44% 56% 40% 60%/58% 44% 56% 42%;box-shadow:calc(var(--s)*.8) calc(var(--s)*.7) 0 calc(var(--s)*-.34) currentColor}
+.blot.smear::after{content:"";position:absolute;left:50%;top:15%;width:calc(var(--s)*3.4);height:calc(var(--s)*.7);background:linear-gradient(90deg,currentColor,transparent);opacity:.4;border-radius:50%;transform:rotate(var(--a,20deg));transform-origin:left center;filter:blur(1px)}
+@keyframes splat{from{transform:scale(0)}}
+.grid .cell{position:relative;aspect-ratio:1;min-width:0;padding:0;display:grid;place-items:center;background:none;border:1px solid color-mix(in srgb,var(--rule) 70%,var(--muted));border-radius:3px;font-weight:500;font-size:clamp(15px,5vw,22px);line-height:1;transition:color .2s,border-color .2s}
 .grid[data-n="6"] .cell{font-size:clamp(13px,4.3vw,19px)}
 .grid .cell.red{color:var(--red)}
 .grid .cell .tag{position:absolute;top:2px;left:4px;font-size:clamp(9px,2.6vw,11px);font-weight:500;color:var(--muted);line-height:1.2}
 .grid .cell.last{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .grid .cell.posted{background:var(--posted);font-weight:700;cursor:default}
-.grid .cell.flipin{animation:flipin .3s cubic-bezier(.2,.9,.3,1.2)}
+.grid .cell.flipin{animation:flipin .32s var(--spring)}
+.grid .cell.flipin.late{animation-delay:.09s;animation-fill-mode:backwards}
+.grid .cell.flipin .amt{animation:wet 1s ease-out}
+@keyframes wet{from{text-shadow:0 0 6px currentColor,0 0 1px currentColor}to{text-shadow:0 0 0 transparent}}
 @keyframes flipin{from{transform:perspective(300px) rotateX(88deg)}to{transform:none}}
 .grid.intro .cell,.grid.intro .hole{animation:setin .36s ease both;animation-delay:calc(var(--o)*32ms)}
 .hole{aspect-ratio:1;min-width:0;border-radius:3px;background:repeating-linear-gradient(45deg,transparent 0 5px,var(--rule) 5px 6px)}
 .bal{aspect-ratio:1;min-width:0;display:grid;place-items:center;font-size:clamp(12px,3.6vw,15px);font-weight:500;color:var(--muted);border-left:2px solid var(--ink);transition:color .2s}
 .bal.col{border-left:0;border-top:2px solid var(--ink)}
 .bal.zero{color:var(--green);font-weight:700}
-.bal.corner{border:0;border-top:4px double var(--ink)}
-.bal.bump span{display:block;animation:bump .3s ease}
+.bal.corner{position:relative;border:0;border-top:4px double var(--ink)}
+.bal.corner::after{content:"";position:absolute;inset:16% 8% 6% 14%;background:var(--ink);opacity:0;border-radius:46% 54% 60% 40%/55% 42% 58% 45%;transform:scale(.2);transition:transform .6s cubic-bezier(.2,1.6,.4,1),opacity .4s ease;box-shadow:-9px -7px 0 -5px var(--ink),7px -11px 0 -6px var(--ink)}
+.sheet[data-stage="4"] .bal.corner::after{opacity:.72;transform:scale(1)}
+.bal span{display:inline-block;position:relative}
+.bal span::after{content:"";position:absolute;left:-3px;right:-3px;bottom:-5px;height:3px;border-top:1px solid currentColor;border-bottom:1px solid currentColor;transform:scaleX(0);transition:transform .35s ease}
+.bal.zero span::after{transform:scaleX(1)}
+.bal.bump span{animation:bump .3s ease}
 @keyframes bump{40%{transform:scale(1.28)}}
-.won .grid .bal:not(.corner) span{display:block;animation:tally .45s ease both;animation-delay:calc(var(--o)*60ms)}
+.won .grid .bal:not(.corner) span{animation:tally .45s ease both;animation-delay:calc(var(--o)*60ms)}
 @keyframes tally{40%{transform:scale(1.35)}}
 .won.still .grid .bal span{animation:none}
 .won .grid .cell{cursor:default}
 .link{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.link line{stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-dasharray:3 6;opacity:0}
-.link.show line{animation:link .75s ease-out}
-@keyframes link{0%{opacity:.85}60%{opacity:.6}100%{opacity:0}}
+.link line{stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;opacity:0}
 
 /* result */
-.result{margin-top:18px;padding-top:14px;border-top:3px double var(--ink);animation:viewin .35s ease}
-.result h3{font:700 20px/1.2 "Libre Baskerville",Georgia,serif;margin:0 0 6px}
-.result .fine{margin-top:0}
-.pairs{margin:8px 0 0;padding:0;list-style:none;font-size:15px}
-.pairs li{margin:3px 0}
+.result{margin-top:18px;padding-top:14px;border-top:3px double var(--ink);animation:howin .3s var(--ease)}
+.result h3{font:700 20px/1.2 "Libre Baskerville",Georgia,serif;margin:0 0 10px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{padding:5px 11px;border:1px solid var(--rule);border-radius:99px;font-size:13px;line-height:1.3;animation:pop .36s var(--spring) both;animation-delay:calc(var(--n,0)*80ms + 80ms)}
+.pill.good{border-color:var(--green);color:var(--green);font-weight:700}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+.trail{margin:12px 0 0;font-size:17px;line-height:1.22;letter-spacing:1px;white-space:pre}
+.pairs{display:flex;flex-wrap:wrap;gap:3px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.pairs:empty{display:none}
 .pairs b{letter-spacing:.04em}
-.share{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
-.share p{margin:0;padding:8px 10px;border:1px dashed var(--muted);border-radius:4px;font-size:13px;user-select:all;-webkit-user-select:all;min-width:0}
+.result .fine{margin:10px 0 0}
 .onward{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sharetext{margin:10px 0 0;padding:8px 10px;white-space:pre-wrap;border:1px dashed var(--muted);border-radius:4px;font-size:13px;user-select:all;-webkit-user-select:all}
+.more{display:flex;gap:18px;margin:14px 0 0;font-size:13.5px}
 
 /* scores */
 .block{margin-top:18px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .tile{padding:10px 4px;text-align:center;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
-.tile b{display:block;font:500 22px/1.1 "IBM Plex Mono",ui-monospace,monospace}
-.tile span{display:block;margin-top:4px;font-size:11px;line-height:1.25;color:var(--muted)}
-.cap{font:700 11px/1.2 "Merriweather",Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.tile b{display:block;font:700 22px/1.1 "Libre Baskerville",Georgia,serif;font-variant-numeric:tabular-nums}
+.tile span{display:block;margin-top:4px;font-size:11.5px;line-height:1.25;color:var(--muted)}
+.cap{font:700 13px/1.2 "Merriweather",Georgia,serif;color:var(--muted);margin:16px 0 6px}
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 8px;align-items:center;font-size:13px}
-.bars .bar{height:14px;background:var(--ink);border-radius:2px;min-width:2px;transform-origin:left;animation:grow .5s ease both}
+.bars .bar{height:14px;background:var(--ink);border-radius:2px;min-width:2px;transform-origin:left;animation:grow .5s var(--ease) both}
 .bars .bar.par{background:var(--green)}
 @keyframes grow{from{transform:scaleX(0)}}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -167,7 +250,7 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 .day.now{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .times{margin:0;font-size:13.5px}
 .foot{margin-top:26px;padding-top:12px;border-top:1px solid var(--rule);color:var(--muted);font-size:12.5px}
-.foot p{margin:0 0 6px}
+.foot p{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 </style>
@@ -179,41 +262,43 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
     <a class="eyebrow" href="https://www.hollistonledger.com">The Holliston Ledger</a>
     <h1>Puzzles</h1>
   </div>
-  <p class="dateline" id="dateline"></p>
+  <div class="mastside">
+    <button class="switch" id="theme" type="button" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"><svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.9"/><path d="M8 1.4v1.7M8 12.9v1.7M1.4 8h1.7M12.9 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></svg><svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.4 2.3a6 6 0 1 0 3.4 8.8 4.9 4.9 0 0 1-3.4-8.8z"/></svg></span></button>
+    <p class="dateline" id="dateline"></p>
+  </div>
 </header>
 <nav class="tabs" aria-label="Sections">
-  <a href="#home">Front</a><a href="#fold">The Fold</a><a href="#balance">Balance</a><a href="#scores">Scores</a>
+  <a href="#home">Front</a><a href="#fold">The Fold</a><a href="#balance">Balance</a><a href="#scores">Scores</a><i class="inkbar" aria-hidden="true"></i>
 </nav>
 <main>
 <section class="view" id="v-home">
-  <p class="lede">Two puzzles a day, each in three sizes. New pages come out every day at midnight.</p>
   <p class="notice" id="notice" hidden></p>
   <article class="card" data-game="fold">
-    <div class="top"><div><p class="kind">Word puzzle</p><h2>The Fold</h2></div>
+    <div class="top"><h2>The Fold</h2>
       <div class="glyph" aria-hidden="true"><i>T</i><i class="gone">R</i><i>A</i><i>I</i><i>L</i><i>S</i></div></div>
-    <p>Every line is a word. Fold columns of letters under until every line reads as a new one.</p>
+    <p>Fold columns under until every line is a new word.</p>
     <div class="chips"></div>
     <div class="row"><p class="streak"></p><a class="btn solid play" href="#fold">Play</a></div>
   </article>
   <article class="card" data-game="balance">
-    <div class="top"><div><p class="kind">Number puzzle</p><h2>Balance the Ledger</h2></div>
+    <div class="top"><h2>Balance the Ledger</h2>
       <div class="glyph inks" aria-hidden="true"><i><span class="k">7</span><span class="r">(7)</span></i><i><span class="k">7</span><span class="r">(7)</span></i></div></div>
-    <p>Every amount is entered twice, in black ink and in red. Trade inks until every row and column comes to zero.</p>
+    <p>Trade black ink for red until every row and column is zero.</p>
     <div class="chips"></div>
     <div class="row"><p class="streak"></p><a class="btn solid play" href="#balance">Play</a></div>
   </article>
+  <p class="fine center">New pages every day at midnight.</p>
 </section>
 <section class="view" id="v-fold" hidden></section>
 <section class="view" id="v-balance" hidden></section>
 <section class="view" id="v-scores" hidden>
   <div id="scores-body"></div>
-  <p class="fine" style="margin-top:18px">Scores are kept in this browser, on this device. They don't follow you to another phone or computer, and nobody else can see them.</p>
+  <p class="fine" style="margin-top:18px">Kept on this device only.</p>
   <p style="margin:10px 0 0"><button class="btn" id="clear" type="button" hidden>Clear my scores</button></p>
 </section>
 </main>
 <footer class="foot">
-  <p>Puzzles from <a href="https://www.hollistonledger.com">The Holliston Ledger</a>, a free news site about Holliston, Massachusetts.</p>
-  <p>This page counts how often each puzzle is played and solved, without cookies or names. Your scores stay in your own browser.</p>
+  <p>From <a href="https://www.hollistonledger.com">The Holliston Ledger</a>. Plays are counted without names.</p>
 </footer>
 </div>
 <script>
@@ -226,6 +311,8 @@ const STORE_KEY="ledger-puzzles-v1";
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const el=(tag,cls,text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
 const restart=(node,cls)=>{ node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const buzz=p=>{ try{ if(!calm() && navigator.vibrate) navigator.vibrate(p); }catch(_){} };
 
 // ---- the calendar: one set of puzzles per day, turning over at midnight in Holliston ----
 function easternDate(){
@@ -263,7 +350,7 @@ function track(name, data){
     if(window.umami && typeof window.umami.track==="function") return void window.umami.track(name, d);
     const base=[d.game, d.size, PREVIEW?"preview":"no-"+String(d.num).padStart(3,"0")].join("/"), paths=[base+"/"+name];
     if(name==="start" && d.col) paths.push(base+"/first-fold-column-"+d.col);
-    if(name==="solve") paths.push(base+"/"+(d.over ? "over-par-by-"+Math.min(d.over,9) : "at-par"), base+"/time-"+d.time);
+    if(name==="solve") paths.push(base+"/"+(d.over ? "over-par-by-"+Math.min(d.over,9) : "at-par"), base+"/time-"+d.time, base+"/wear-"+(d.wear|0));
     paths.forEach(p=>gcQueue.push({path:p.replace(/\s+/g,"-"), title:name, event:true}));
     if(gcQueue.length>40) gcQueue.splice(0, gcQueue.length-40);
     gcFlush();
@@ -274,24 +361,39 @@ const timeBand=s=>s<30?"under 30s":s<60?"30-60s":s<120?"1-2m":s<300?"2-5m":s<600
 // ---- The Fold ----
 const FOLD={"easy":{"R":3,"C":6,"K":1,"puzzles":[{"rows":["TRAILS","ARCHES","SKEWER"],"keep":61,"ok":[[25,28,29,30,31,44,60,61,62],[7,15,19,21,29,39,51,53,56,61],[13,15,21,28,53,60,61]],"town":["TRAILS","ARCHES","SEWER"]},{"rows":["CHOOSE","MOVIES","STABLE"],"keep":55,"ok":[[13,14,22,26,29,38,42,54,55,58,59],[11,23,28,31,49,55,60],[14,15,21,52,53,54,55,60,61,62]]},{"rows":["SHAVES","FRIGHT","SNORTS"],"keep":61,"ok":[[19,22,29,30,31,38,50,51,61,62],[13,14,15,37,39,61,62],[14,21,22,23,28,29,31,53,55,60,61]]},{"rows":["BEARDS","LOVERS","FRIEND"],"keep":47,"ok":[[13,14,15,19,21,23,29,31,45,46,47,51,52,55,61],[15,30,31,47,62],[13,21,25,37,38,41,42,47,53,54,56,57,58,61]]},{"rows":["BASHED","TRIBES","WORLDS"],"keep":55,"ok":[[11,14,15,23,28,35,49,55,60,62],[14,21,31,46,53,55],[23,26,27,31,55,59]]},{"rows":["BREACH","FOUNDS","FAILED"],"keep":61,"ok":[[11,41,42,57,59,60,61,62],[7,13,22,27,29,31,61],[14,15,21,26,29,35,37,38,49,56,57,61,62]]},{"rows":["LITTER","LATTER","CRIMES"],"keep":55,"ok":[[7,11,19,23,27,55,59],[22,23,26,27,31,35,55,59],[14,30,31,46,55,56,62]]},{"rows":["VOTERS","DEPORT","PLANTS"],"keep":47,"ok":[[11,15,31,43,47],[25,41,44,47,50,56,60],[13,15,21,28,29,31,37,45,47,53,54,55,60,61]],"town":["VOTERS","DEPOT","PLANS"]},{"rows":["TABLES","RESIGN","NOISES"],"keep":59,"ok":[[7,26,27,30,31,39,55,58,59],[25,43,44,47,59,60],[27,31,51,58,59]]},{"rows":["STARVE","GUESTS","TAKERS"],"keep":47,"ok":[[14,15,44,46,47,53,55],[19,21,27,29,31,47,50,51,53,59],[15,19,31,47,51]]},{"rows":["STRUCK","CHEATS","TITLES"],"keep":59,"ok":[[57,58,59,60,62],[11,25,26,27,28,30,31,38,42,57,58,59,60,62],[7,11,19,27,31,38,39,51,59]]},{"rows":["DRIVES","LINKED","CURVES"],"keep":55,"ok":[[21,29,30,31,37,53,55,61,62],[14,15,19,23,27,35,49,51,55,56,59,62],[7,19,23,31,39,51,55]]},{"rows":["BASSES","MENTAL","BARKED"],"keep":59,"ok":[[14,15,23,27,38,39,42,43,55,59,62],[7,11,26,35,51,59],[7,14,15,22,23,27,35,39,49,52,53,55,56,59]]},{"rows":["SOLVES","MONKEY","DINNER"],"keep":55,"ok":[[7,23,31,39,54,55],[15,22,26,27,55,56],[7,11,14,19,23,27,55,59,62]]},{"rows":["BROOKS","GRAVEL","THRASH"],"keep":61,"ok":[[13,14,29,30,31,45,61,62],[29,30,31,37,49,61,62],[26,44,56,58,60,61]],"town":["BROOKS","GRAVEL","GAVEL","TRASH"]},{"rows":["CAUSES","LOSSES","TYPING"],"keep":59,"ok":[[21,27,28,31,42,45,53,59,60],[15,23,27,39,43,54,55,58,59],[25,26,28,35,44,57,59,60]]},{"rows":["RAISES","LAUNCH","THANKS"],"keep":61,"ok":[[14,29,31,38,42,61],[19,61],[13,15,29,30,31,38,45,61,62]]},{"rows":["PRINCE","LEARNS","EXISTS"],"keep":55,"ok":[[13,21,37,45,52,53,54,55],[7,13,14,23,30,31,39,46,50,51,55,62],[14,23,31,38,52,55]]},{"rows":["STEALS","PALACE","PRINTS"],"keep":61,"ok":[[13,14,25,29,30,31,45,46,52,54,61,62],[7,14,28,38,39,46,50,51,56,57,60,61],[13,21,29,31,37,44,45,52,53,61]]},{"rows":["SPORTS","SWAMPS","POWDER"],"keep":55,"ok":[[21,22,23,28,29,30,31,53,54,55,60,61,62],[15,21,23,28,31,38,53,55,60],[7,11,22,26,49,55]]},{"rows":["CLAUSE","STOCKS","SCALES"],"keep":61,"ok":[[41,43,53,54,56,61],[29,31,61],[13,28,29,31,60,61]]},{"rows":["RULERS","RESENT","EVENTS"],"keep":47,"ok":[[11,15,31,43,47],[39,44,47,51,57,60],[7,15,22,30,31,39,41,44,47,54,62]]},{"rows":["FLOODS","SLIDES","DERIVE"],"keep":61,"ok":[[14,29,31,46,61],[14,15,22,29,31,37,38,44,46,54,60,61],[23,38,41,50,57,60,61]]},{"rows":["ETHNIC","HEARTS","HATRED"],"keep":55,"ok":[[50,52,55],[11,14,15,21,22,23,26,28,29,31,35,37,43,46,47,53,54,55,60,61],[7,19,22,23,26,27,35,43,52,55,56,59]]},{"rows":["BLANKS","SPENDS","THRUST"],"keep":61,"ok":[[13,29,30,31,45,61],[14,23,28,29,31,38,44,45,46,60,61,62],[15,27,41,42,44,60,61]]},{"rows":["STARTS","HARDLY","BASICS"],"keep":47,"ok":[[14,15,21,22,28,30,31,46,47,54,55,60,62],[11,15,23,35,47],[28,31,38,39,41,42,44,47,60]]},{"rows":["CHASED","TRACKS","FLAVOR"],"keep":61,"ok":[[7,14,22,29,31,37,38,39,61],[29,30,31,61,62],[28,37,38,49,61]]},{"rows":["SPLITS","REFUSE","FOURTH"],"keep":59,"ok":[[25,26,27,28,29,31,41,42,44,56,57,58,59,61],[7,23,41,56,57,59,60],[7,11,13,14,15,22,26,27,59]]},{"rows":["IDEALS","CHASTE","MAKERS"],"keep":47,"ok":[[15,30,31,35,39,47,52,62],[7,14,21,22,23,29,30,38,45,47,52,53,54,61,62],[15,19,31,35,41,47,51]]},{"rows":["MARKER","ROBOTS","STREAM"],"keep":59,"ok":[[7,14,15,22,23,27,35,59],[7,11,19,25,27,31,39,51,57,59,60],[25,26,43,50,52,54,57,58,59,60]]},{"rows":["SPLICE","STACKS","SHELLS"],"keep":61,"ok":[[25,26,27,42,44,56,58,59,60,61],[13,29,30,31,45,61,62],[7,28,29,30,31,38,39,44,52,60,61,62]]},{"rows":["TURNED","STAIRS","PHRASE"],"keep":59,"ok":[[11,14,15,27,39,49,52,59],[22,23,25,27,28,31,41,44,54,55,57,59,60],[25,26,42,57,59,61]]},{"rows":["ASSERT","MODELS","STUNTS"],"keep":47,"ok":[[7,42,44,47,49,56],[7,14,15,25,31,39,41,46,47,51,56],[13,14,15,22,31,45,46,47,52,54]]},{"rows":["RANTED","LAWYER","NATIVE"],"keep":59,"ok":[[7,11,14,15,22,26,27,30,38,39,49,56,59,62],[7,11,22,25,26,35,56,59],[35,38,44,51,59]]},{"rows":["BOXERS","PARTLY","JOINTS"],"keep":47,"ok":[[7,31,47],[7,11,14,15,19,35,37,46,47,49,51,59],[15,19,31,44,47,51,52]]},{"rows":["BELLOW","SHUNTS","SHOUTS"],"keep":55,"ok":[[7,11,14,15,49,52,53,55,56,57,59],[13,14,15,22,23,30,31,45,47,52,54,55,62],[13,21,22,23,26,27,28,31,38,45,53,54,55,56,58,59,60]]},{"rows":["SPITES","SLIGHT","THREAD"],"keep":61,"ok":[[13,14,15,22,29,31,37,38,44,45,46,47,50,54,55,61],[29,37,38,39,61,62],[11,25,41,44,49,50,53,58,60,61]]},{"rows":["POSTED","RESETS","MOUSSE"],"keep":55,"ok":[[11,15,23,35,55,56],[23,28,31,51,55,57,60],[27,29,39,44,45,47,52,53,55]]},{"rows":["DURESS","BRAKES","SWEATS"],"keep":61,"ok":[[11,27,43,61],[7,23,29,30,31,39,55,61,62],[13,21,22,25,26,27,28,29,31,42,45,53,54,59,60,61]]},{"rows":["PAINTS","FAIRLY","REPLAY"],"keep":47,"ok":[[11,13,14,15,19,21,22,26,27,29,31,35,37,38,43,44,45,47,51,52,53,58,59,61],[11,13,14,15,22,23,27,35,41,46,47,49],[7,43,44,47,49,52,55,56,59,60]]},{"rows":["PRETTY","SAWING","BRANDS"],"keep":61,"ok":[[13,21,35,39,61],[7,22,25,26,27,28,35,44,45,51,57,60,61,62],[7,13,14,15,21,23,28,29,30,31,39,45,52,54,55,61]]},{"rows":["MORTAL","CITIES","FIBBER"],"keep":55,"ok":[[11,14,15,19,22,23,54,55],[23,28,38,55,60],[7,11,19,35,49,55,59]]},{"rows":["BORING","LAYING","SEIZES"],"keep":61,"ok":[[23,25,35,39,41,44,45,51,60,61],[7,26,27,28,30,35,61],[19,29,31,37,51,61]]},{"rows":["SPIKES","MINDED","FINGER"],"keep":55,"ok":[[22,29,30,31,37,38,50,54,55,62],[11,15,23,35,39,55],[7,11,19,23,35,49,55]]},{"rows":["SUPPER","COASTS","LARGER"],"keep":59,"ok":[[7,11,19,51,52,55,56,59,62],[19,21,22,23,27,29,30,31,43,44,51,53,54,55,59,61,62],[7,11,22,26,31,35,59]]},{"rows":["CRAMPS","STAVES","STIGMA"],"keep":61,"ok":[[13,14,15,21,22,23,28,29,30,31,45,46,47,53,54,55,60,61,62],[29,31,61],[21,53,61]]},{"rows":["ANGLER","DROOPS","COPIES"],"keep":55,"ok":[[19,21,25,31,55],[14,23,27,31,37,41,52,55,56,59,60],[7,22,23,28,38,39,44,52,54,55,60]]},{"rows":["COSMIC","STRAYS","TALKER"],"keep":59,"ok":[[37,52,56,59,62],[19,22,25,27,28,30,31,57,59,60,62],[15,22,23,27,35,55,59]]},{"rows":["BEASTS","UNISON","HOPPED"],"keep":55,"ok":[[19,21,22,23,27,29,30,31,44,45,51,53,54,55,59],[7,15,50,52,55,56],[7,11,19,22,23,26,27,35,51,54,55,58,59]]},{"rows":["MEDALS","USHERS","OWNING"],"keep":59,"ok":[[19,27,31,35,41,50,59],[11,14,27,28,30,31,43,44,46,59,60],[7,19,26,42,58,59]]},{"rows":["UNITES","CHESTS","SPLINT"],"keep":47,"ok":[[7,14,15,31,39,41,44,46,47],[14,30,31,38,45,47],[25,26,27,41,42,43,44,45,47,58,60]]},{"rows":["STINKS","CROOKS","THOUGH"],"keep":61,"ok":[[13,14,28,29,31,37,44,45,46,60,61],[13,14,29,30,31,45,61,62],[7,15,21,22,25,26,27,42,56,61,62]]},{"rows":["SCARCE","GRASPS","CALLUS"],"keep":47,"ok":[[14,15,21,28,44,46,47,52],[13,21,22,28,29,30,31,37,44,47,53,54,60,61,62],[14,15,47]]},{"rows":["THREAT","SHAVED","FLAILS"],"keep":61,"ok":[[11,25,45,49,50,51,52,56,57,58,61],[19,22,29,30,31,37,38,39,51,61],[28,29,31,42,44,57,60,61]]},{"rows":["DEFTER","RAPIDS","SHREDS"],"keep":59,"ok":[[14,15,51,52,55,59],[7,25,26,27,31,39,42,44,50,51,56,57,58,59],[11,27,28,31,42,43,59,60]]},{"rows":["WEAVES","COURSE","PAUNCH"],"keep":61,"ok":[[19,26,29,30,31,37,51,58,61,62],[13,14,29,30,37,42,43,45,52,59,61],[11,13,35,61]]},{"rows":["CROWED","LIVERS","FLIERS"],"keep":47,"ok":[[13,14,15,22,28,37,38,47,50,51,53,56,60,61,62],[11,15,31,35,43,47],[13,14,21,25,31,38,46,47,53]]},{"rows":["POPLAR","FIENDS","WAIVED"],"keep":59,"ok":[[7,11,49,50,52,56,59],[7,11,13,19,21,27,28,29,31,42,43,44,45,50,53,59,60,61],[27,29,31,35,38,49,59,61]]},{"rows":["UNSEAT","TAPERS","DINERS"],"keep":47,"ok":[[13,28,42,44,47,52,56,58,60],[7,14,15,19,28,31,39,44,46,47,51],[7,11,15,31,35,38,39,43,47]]},{"rows":["CASTER","PAUPER","STEEPS"],"keep":59,"ok":[[11,15,23,26,27,31,35,59,62],[11,13,26,35,49,56,59],[13,14,23,27,29,31,45,46,55,59,61]]},{"rows":["RACKED","BUSHES","FORUMS"],"keep":55,"ok":[[15,22,23,27,49,54,55,56,59],[7,15,22,28,35,39,54,55,56,60],[7,11,23,28,31,50,55,60]]},{"rows":["DONORS","STRAND","FARCES"],"keep":59,"ok":[[7,19,25,27,28,31,35,39,41,59],[26,28,41,42,46,56,57,59,60],[7,14,22,23,26,27,31,46,54,55,58,59]]},{"rows":["PATHOS","MIXERS","LINERS"],"keep":47,"ok":[[7,11,15,25,28,35,39,47,56],[7,19,31,41,47],[11,15,31,35,38,43,47]]},{"rows":["DOTING","FOUNTS","DOUSES"],"keep":59,"ok":[[7,19,25,28,35,41,51,57,59,60],[7,13,22,27,31,52,54,59],[11,19,21,27,28,31,35,43,51,53,58,59,60]]},{"rows":["PIERCE","SHORES","CARVED"],"keep":55,"ok":[[7,13,15,19,21,35,37,42,44,50,51,55],[19,22,23,28,29,31,38,50,51,54,55,60,61],[7,22,23,27,31,35,39,52,53,55,59]]},{"rows":["FLURRY","GRAINS","WAIVES"],"keep":61,"ok":[[7,13,14,21,22,35,41,45,49,53,61],[21,22,23,25,27,28,29,30,31,37,44,55,56,57,59,61,62],[27,29,31,35,38,59,61]]},{"rows":["CLASPS","DISCUS","STORMY"],"keep":47,"ok":[[21,22,23,28,31,44,46,47,53,54,55,60],[7,15,35,47],[14,15,21,22,31,35,37,38,42,47]]},{"rows":["FURIES","BLENDS","GRATES"],"keep":61,"ok":[[7,25,39,61],[13,21,22,23,28,29,30,31,44,45,46,53,60,61,62],[13,14,28,29,30,31,37,45,46,61,62]]},{"rows":["WAKENS","RAVENS","STATUE"],"keep":47,"ok":[[15,19,25,28,31,35,47,56,57,60],[15,19,31,47,56,62],[13,14,22,44,45,47,49]]},{"rows":["HOISTS","STOOPS","CINDER"],"keep":59,"ok":[[11,13,19,21,27,31,35,37,45,51,52,53,59],[14,21,22,23,25,26,27,31,52,53,54,55,56,57,58,59,60],[23,59]]},{"rows":["CLOVER","SWERVE","PILOTS"],"keep":61,"ok":[[29,30,31,60,61,62],[37,38,44,45,46,52,61],[19,25,28,29,31,35,50,51,57,60,61]]},{"rows":["DARTED","HOSTEL","MAPLES"],"keep":59,"ok":[[14,15,22,23,26,27,35,52,55,56,59],[7,11,15,19,23,59],[7,22,26,27,31,35,39,49,52,54,58,59]]},{"rows":["CURVED","GENIES","TRIBAL"],"keep":55,"ok":[[7,19,23,31,35,39,51,52,53,55],[19,23,25,31,38,39,51,55],[14,22,37,54,55]]},{"rows":["WHINES","CREASE","BROILS"],"keep":61,"ok":[[13,14,15,22,29,31,38,44,45,46,47,50,54,61],[57,60,61],[28,29,30,31,41,43,60,61,62]]},{"rows":["CORDED","POISES","WAITER"],"keep":59,"ok":[[11,15,22,23,26,27,35,39,42,51,52,53,55,59],[7,13,21,27,31,37,45,49,53,58,59],[11,13,14,15,26,29,35,38,59]]},{"rows":["PLUMPS","THREES","STOLID"],"keep":61,"ok":[[15,21,28,29,30,31,37,39,47,52,53,60,61,62],[11,19,25,27,29,31,42,50,57,59,61],[13,37,38,44,45,46,56,57,60,61]]},{"rows":["WARDED","WREATH","COOPED"],"keep":59,"ok":[[7,11,15,22,23,27,35,39,42,49,52,59],[21,25,26,28,42,58,59],[7,11,13,15,26,27,28,29,35,37,51,53,55,58,59,60,61]]},{"rows":["HAIRED","SPLASH","SIMILE"],"keep":61,"ok":[[14,15,19,21,26,27,28,29,35,37,38,43,53,56,59,61,62],[11,26,27,42,49,56,57,58,60,61,62],[7,28,60,61]]},{"rows":["TRANCE","QUIETS","STURDY"],"keep":55,"ok":[[13,14,44,52,53,54,55,62],[23,31,50,52,55],[21,23,29,30,35,42,55]]},{"rows":["SOMBER","SPROUT","HOARSE"],"keep":59,"ok":[[7,11,23,54,59,62],[14,25,41,42,43,44,50,52,56,58,59,60],[14,15,19,21,30,31,35,37,42,44,45,51,59]]},{"rows":["TIRADE","PALATE","BIASED"],"keep":61,"ok":[[25,29,35,38,39,51,61,62],[7,14,19,25,38,39,46,50,51,56,57,60,61,62],[11,15,29,35,37,49,61]]},{"rows":["EDICTS","FACETS","CRISES"],"keep":55,"ok":[[22,23,31,38,52,54,55],[14,15,19,22,23,31,46,47,51,54,55],[30,55,62]]},{"rows":["BLEACH","SNAILS","BLINDS"],"keep":61,"ok":[[14,26,41,43,54,57,60,61,62],[21,26,28,29,30,31,41,44,60,61,62],[13,21,22,29,31,37,38,44,45,52,53,54,61]]},{"rows":["ASSENT","DIVERS","BOOTHS"],"keep":47,"ok":[[7,42,44,47,49,58,60],[11,15,31,35,43,47],[7,15,22,27,29,31,39,43,45,47,50,52,54]]},{"rows":["BREWED","STEAMS","SPIRES"],"keep":55,"ok":[[15,21,23,28,37,38,39,49,50,51,54,55,56,62],[13,14,23,26,29,30,31,45,46,52,55,58,61,62],[13,22,28,29,31,37,38,45,50,54,55,61]]},{"rows":["METEOR","DRIERS","LIKENS"],"keep":47,"ok":[[7,15,47,52],[13,31,37,45,47],[11,15,27,28,31,35,43,47,50,56,57,59,60]]},{"rows":["DARNED","STAPLE","RIDGES"],"keep":55,"ok":[[15,22,23,26,35,42,52,55],[13,14,21,44,46,52,53,54,55],[7,11,23,31,38,39,43,54,55]]},{"rows":["CELLOS","WRITHE","BASINS"],"keep":47,"ok":[[14,15,31,38,42,46,47,53,57],[13,15,29,45,46,47,56,61],[19,25,26,28,31,38,39,41,42,44,47,51,56,57,60]]},{"rows":["LICKED","OUSTER","LOAVES"],"keep":59,"ok":[[15,19,22,23,27,35,49,51,54,56,59],[11,15,22,35,54,59],[27,29,45,59,61]]},{"rows":["BATHES","SLOTHS","FRIEND"],"keep":47,"ok":[[7,11,15,22,23,28,31,39,47,55,56],[13,14,15,31,45,46,47,52],[13,21,25,37,38,41,42,47,53,54,56,57,58,61]]},{"rows":["SIDLED","PRINCE","BOASTS"],"keep":55,"ok":[[23,30,31,43,55,56,57,62],[13,21,37,45,52,53,54,55],[7,15,21,22,23,29,30,31,39,43,44,45,51,53,54,55,62]]}]},"standard":{"R":3,"C":7,"K":2,"puzzles":[{"rows":["METCALF","PLANNER","DINNERS"],"keep":55,"ok":[[7,22,35,51,55,98,120],[13,15,21,23,44,45,46,47,52,53,54,55,61,69,70,97,111,119,126],[7,11,14,19,23,27,55,59,62,63,67,70,71,74,75,78,83,87,91,119,123]],"town":["METCALF","PLANNER","DINER"],"note":"Metcalf is one of Holliston's villages."},{"rows":["FELLOWS","CARRIES","STARVES"],"keep":117,"ok":[[14,15,35,52,53,56,57,63,70,74,78,79,116,117,120,121],[7,11,38,39,42,43,71,75,82,94,102,103,106,107,117,119,121,123],[14,15,44,46,47,53,55,63,78,79,108,110,111,117,119]]},{"rows":["FREEZES","TRAINED","RATTLES"],"keep":107,"ok":[[13,15,21,25,37,39,41,43,61,63,77,79,101,103,105,107],[21,22,25,28,29,30,31,41,52,57,59,69,71,74,76,78,84,86,90,97,98,105,107,121,126],[7,11,38,39,42,43,50,51,63,71,75,103,107,114,115]]},{"rows":["WRITTEN","STARTER","QUIETER"],"keep":55,"ok":[[13,15,21,23,45,46,47,53,54,55,69,97,99,104,112],[14,15,21,22,28,30,31,44,46,47,52,53,55,70,71,111,118,119,126],[23,31,55,107]]},{"rows":["DEPRESS","REVISES","RETAINS"],"keep":121,"ok":[[26,52,84,121,124],[7,23,38,44,57,60,63,71,102,108,121,124],[14,41,44,51,52,56,57,60,63,71,78,88,98,108,112,115,116,121]]},{"rows":["AGAINST","HEIGHTS","PREFERS"],"keep":62,"ok":[[7,22,25,26,28,30,31,38,41,44,56,58,62,70,73,74,76,78,81,84,106,107],[29,37,61,62,63,67,69,93,100,101,126],[14,21,37,49,53,56,62,63,69,78,81,85,117,126]]},{"rows":["CARRIED","CAPABLE","BROADLY"],"keep":121,"ok":[[7,11,38,39,42,43,67,71,75,82,84,86,88,90,100,101,103,104,105,107,117,121],[7,19,25,44,70,71,98,104,108,114,115,120,121],[11,13,21,22,25,27,30,31,69,73,74,75,85,121]]},{"rows":["DEPOSIT","FARMERS","BALLOTS"],"keep":79,"ok":[[25,30,44,73,76,79,89,92,97,100,105,112,124],[7,14,15,22,23,27,35,49,55,63,78,79,86,87,88],[14,15,35,52,53,56,57,62,63,79,99,113,116,117,120,121,126]],"town":["DEPOT","FARMS","BALLOTS"]},{"rows":["SHOWING","AVOIDED","CLEARED"],"keep":121,"ok":[[13,14,15,37,44,45,47,49,50,51,56,70,88,89,101,102,113,120,121,124,125],[7,25,27,30,31,38,42,52,57,58,73,75,78,79,81,84,106,121,126],[14,25,26,28,31,38,52,53,56,57,70,73,74,75,78,89,90,98,112,113,117,121,124]]},{"rows":["DERIVES","LEATHER","CHARGES"],"keep":109,"ok":[[23,38,41,50,57,60,61,63,73,105,109,114,121,124,125],[7,11,14,29,35,44,45,56,59,61,69,70,83,99,109,110,112,122,125],[7,13,15,22,38,44,45,46,47,52,53,63,70,77,79,86,98,108,109,110,116,117]]},{"rows":["POSSESS","STREAMS","WITNESS"],"keep":59,"ok":[[23,27,31,49,54,55,58,59,63,81,86,87,90,91,95],[25,26,43,50,52,54,57,58,59,60,63,89,90,104,107,108,114,116,118,121,122,123,124],[7,11,23,27,38,39,42,43,59,70,71,74,75,91,120]]},{"rows":["CHOPPED","GROWING","BARRING"],"keep":117,"ok":[[13,14,15,21,22,23,38,44,45,46,52,53,54,69,70,101,102,108,109,110,116,117,118,125,126],[14,15,44,45,47,49,51,55,56,71,81,82,83,88,101,114,117,120,124,126],[7,11,13,35,39,43,49,50,67,81,84,85,88,89,99,116,117,119,120,121,123]]},{"rows":["CONVERT","CHOOSES","REFUSES"],"keep":59,"ok":[[7,22,23,27,58,59,67,84,88,91,98,112,122,123],[13,14,22,26,29,38,42,54,55,58,59,63,70,74,77,85,89,98,102,106,116,118,120,122],[7,23,41,56,57,59,60,63,71,92,105,120,121,123,124]]},{"rows":["ASSERTS","STARRED","FRIENDS"],"keep":47,"ok":[[7,42,44,47,49,56,63,67,69,79,106,108,111,113],[14,15,22,23,44,46,47,52,54,55,69,70,77,85,98,104,110,111,112,118,119,126],[13,21,25,37,38,41,42,47,53,54,56,57,58,61,63,79,84,85,88,89,100,102,105,106,117,118,120,121,122,125]]},{"rows":["MINUTES","BOMBARD","PROFESS"],"keep":115,"ok":[[23,25,28,39,51,57,63,70,76,79,82,87,88,89,92,97,103,115,121],[11,15,19,49,50,51,52,56,67,81,84,88,113,115,120],[7,15,22,39,47,49,54,71,79,81,86,115,120]],"town":["MINUTES","BOARD","PRESS"]},{"rows":["DERIVED","PLASTER","FAIREST"],"keep":61,"ok":[[23,38,41,50,57,60,61,63,73,76,99,100,105,109,121,124],[13,21,29,30,45,46,52,53,54,55,61,69,70,97,110,118,119,124],[11,13,14,15,21,26,27,28,29,38,45,46,47,58,59,61,67,69,70,74,75,78,89,99,101,109,113,120]]},{"rows":["SCARLET","APPLIED","STORIES"],"keep":47,"ok":[[14,15,21,30,44,46,47,52,53,55,69,70,71,76,78,85,97,110,112],[35,37,41,47,50,52,56,81,88,99,101,104,114,116,120,122,124],[14,15,25,29,30,38,44,45,46,47,50,78,81,102,108,109,111,114,115,122]]},{"rows":["COMMITS","CHATTED","RUSHING"],"keep":118,"ok":[[35,54,58,63,70,74,99,112,118,122],[7,13,14,15,21,22,23,38,44,45,46,52,53,54,69,70,71,104,110,112,118,126],[15,35,51,52,56,60,67,81,99,113,115,116,118]]},{"rows":["CLAUSES","WHISTLE","COMPELS"],"keep":87,"ok":[[41,43,53,54,56,61,63,84,86,87,89,105,106,107,117,120,125],[14,21,22,23,29,31,70,77,85,87,101,103,108,124],[11,23,26,27,52,63,70,74,75,79,84,87,88,90,91,99,112]]},{"rows":["FLOWERS","BROUGHT","SEVENTH"],"keep":62,"ok":[[14,15,21,23,28,37,49,62,63,78,79,85,87,92,126],[21,25,26,56,61,62,70,73,74,75,76,77,78,124,125],[11,14,27,30,31,35,41,44,51,57,60,62,112]]},{"rows":["SCHOOLS","BARGAIN","STAYING"],"keep":122,"ok":[[26,28,29,41,49,58,61,63,76,84,90,93,105,106,108,113,114,116,122],[7,11,19,21,26,67,71,81,84,85,88,97,98,104,112,116,117,120,122],[11,13,15,38,49,50,52,53,54,55,56,60,69,70,71,74,101,102,103,113,114,115,122,125]]},{"rows":["DRAINED","SIXTIES","DEPENDS"],"keep":107,"ok":[[22,25,28,30,31,41,52,57,69,73,74,76,78,84,86,90,98,105,107,121,126],[7,11,43,56,67,74,75,81,84,103,107,120,121],[19,25,28,43,50,56,63,76,82,83,88,89,92,107,114,120,124]]},{"rows":["FACTORS","READERS","PROVIDE"],"keep":79,"ok":[[11,14,15,35,49,56,62,63,75,78,79,120,126],[11,15,27,38,39,63,75,76,77,79,102,103],[7,21,37,38,39,50,70,78,79,81,88,100,102,114,115,120]]},{"rows":["SHOPPED","TRIVIAL","HAPPILY"],"keep":110,"ok":[[13,14,15,21,22,23,35,38,39,44,46,52,54,63,69,70,71,99,102,105,108,110,113,116,118,125,126],[38,50,56,63,69,81,102,103,110,114,115,120],[7,11,50,51,67,79,100,103,104,107,110,116,120]]},{"rows":["WEATHER","CRASHES","FAINTER"],"keep":109,"ok":[[11,13,14,35,44,56,69,70,71,99,109,110,112,122,123],[22,28,29,30,31,45,56,76,79,109,112,120,124,125,126],[11,13,14,15,19,21,22,26,31,37,42,43,45,50,51,58,67,69,70,71,97,109,111,124]]},{"rows":["DREAMED","WINDOWS","LEADERS"],"keep":79,"ok":[[25,26,27,30,31,39,53,57,70,73,77,78,79,98,101,102,126],[7,15,23,49,52,56,59,63,70,71,74,79,87,88,113,123],[7,11,13,15,19,29,37,38,51,63,71,76,77,79,83,93,102,115]]},{"rows":["CLASSED","REACHED","TRIGGER"],"keep":109,"ok":[[28,30,31,45,46,53,54,69,70,71,98,109,117],[21,30,31,44,45,60,67,71,97,99,108,109,124],[14,15,22,23,37,101,103,109,117,126]]},{"rows":["NOTABLE","MANGLES","TACKLES"],"keep":115,"ok":[[7,19,25,28,71,73,104,108,115,120,124],[7,38,39,42,43,47,50,51,62,63,67,71,75,97,103,106,107,114,115,126],[15,38,39,43,50,51,63,79,102,107,114,115]]},{"rows":["MEDICAL","VERBOSE","DISCUSS"],"keep":47,"ok":[[25,31,47,57,67,73,99,103,108,111],[15,47,70,81,84,103,116,118],[7,15,35,47,63,67,79,95,116,120]]},{"rows":["PROPOSE","LOGICAL","STORAGE"],"keep":115,"ok":[[7,13,15,19,21,22,39,44,45,47,51,53,70,76,77,78,82,101,102,103,113,114,115,118,120],[7,31,47,74,100,115],[14,15,23,28,29,38,49,50,51,56,70,76,77,78,79,112,113,115,120]]},{"rows":["RESORTS","INTEGER","HEADERS"],"keep":103,"ok":[[39,41,44,50,56,60,63,99,103,105,108,120,124],[44,79,103],[13,15,21,29,35,38,39,49,59,63,67,69,76,79,81,93,99,102,103,113]]},{"rows":["STARVED","ARGUING","DRAFTED"],"keep":117,"ok":[[14,15,44,46,47,53,55,63,69,70,77,98,104,110,111,117,119],[42,44,49,52,58,74,82,84,106,114,117,122],[22,23,28,29,30,31,52,53,54,69,98,104,112,117,118,126]]},{"rows":["FOREVER","DEFINED","AWKWARD"],"keep":121,"ok":[[7,11,14,15,28,35,38,39,41,45,56,67,73,97,105,109,114,120,121],[19,25,28,41,44,51,57,60,63,73,76,82,92,99,100,105,111,121,124],[50,56,82,88,114,115,120,121]]},{"rows":["HOLDERS","PLAYERS","ASHAMED"],"keep":62,"ok":[[11,14,15,19,23,26,49,51,62,63,67,71,75,79,81,83,86,87,90,113,115],[11,13,14,15,25,26,28,37,38,49,56,61,62,63,69,77,78,79,81,88,92,101,125,126],[7,13,28,30,38,44,58,60,62,74,76,78,102,103,126]]},{"rows":["SELECTS","STRINGS","THROUGH"],"keep":121,"ok":[[11,35,41,44,51,57,62,63,70,75,83,89,99,105,108,115,121,126],[13,25,26,44,46,57,58,59,60,63,73,88,89,90,108,121,122,123,124],[11,23,27,41,42,49,50,51,52,53,82,112,121,122,123,124,125]]},{"rows":["MERCURY","HONESTY","MARKETS"],"keep":79,"ok":[[26,38,56,79,103,104],[11,14,15,19,23,25,27,30,31,35,44,51,57,60,63,67,73,79,112],[7,14,15,22,23,27,35,38,39,49,63,67,71,78,79,81,86,87,91,99,102,103,116]]},{"rows":["HEAVENS","ADVANCE","TREATED"],"keep":122,"ok":[[21,26,29,30,31,35,49,58,61,63,67,69,81,90,93,94,95,98,99,112,113,122,124,125],[28,44,81,88,92,97,104,106,122],[13,23,25,26,28,29,31,37,39,54,56,58,69,70,73,75,78,79,97,98,101,102,103,112,122]]},{"rows":["DEFINES","OPINION","SUPPORT"],"keep":121,"ok":[[19,25,28,41,44,51,57,60,63,73,82,83,88,89,92,105,111,121,124],[14,70,76,82,100,102,104,112,114,121,124,126],[7,11,81,84,85,88,89,112,113,116,117,120,121]]},{"rows":["PLACING","MONKEYS","TRADING"],"keep":55,"ok":[[14,37,39,49,52,53,54,55,70,81,88,101,113,124,125,126],[15,22,26,27,55,56,63,79,81,86,91,97,119,120],[13,15,37,38,49,52,53,54,55,56,69,70,82,83,88,101,102,113,114,120]]},{"rows":["STREETS","PRESENT","CHANGES"],"keep":94,"ok":[[25,26,30,41,43,46,49,51,54,63,89,90,94,105,107,108,113,115,116],[13,21,37,49,53,55,69,77,78,81,88,94,95,101,102,113,114,120,126],[7,13,22,30,38,44,45,52,53,63,70,77,86,94,98,109,116,117]]},{"rows":["FIDDLED","JUSTICE","DEFENSE"],"keep":115,"ok":[[7,11,35,51,54,58,63,67,97,112,113,115,118,122],[11,15,52,56,70,75,88,112,115],[19,25,28,50,51,56,57,60,76,83,89,115,121]]},{"rows":["PEDANTS","DEBATES","TONIGHT"],"keep":121,"ok":[[11,19,25,27,35,41,42,43,51,56,57,63,67,73,75,82,83,89,91,99,105,106,120,121],[7,23,26,28,56,57,60,63,71,87,90,92,121,124],[7,19,23,60,67,73,76,121,124]]},{"rows":["LIGHTER","EAGERLY","SUMMING"],"keep":115,"ok":[[19,31,35,51,103,104,115],[14,19,31,41,44,51,76,115],[7,11,35,49,84,88,99,113,115]]},{"rows":["BRACKET","MORTALS","CHASING"],"keep":55,"ok":[[7,29,30,39,44,46,47,53,54,55,69,70,71,76,79,97,126],[11,14,15,19,22,23,54,55,63,75,78,81,83,99,118,119],[7,14,19,37,50,51,52,53,55,56,70,81,102,115,120,125]]},{"rows":["STARTLE","CHECKER","DIVIDED"],"keep":103,"ok":[[14,15,21,22,28,30,31,37,76,78,79,84,85,87,100,101,102,103],[30,31,52,70,98,103],[19,25,35,39,41,44,60,63,67,73,99,103,105,108,110]]},{"rows":["IMPENDS","SCRATCH","THREATS"],"keep":122,"ok":[[7,26,28,56,58,63,71,74,76,81,88,92,97,120,122,124],[25,26,27,28,41,76,92,122,126],[11,25,45,49,50,51,52,56,57,58,61,63,74,82,89,108,113,114,116,120,121,122,125]]},{"rows":["EASTERN","MARKERS","PHRASED"],"keep":59,"ok":[[11,15,23,26,35,59,61,62,88,91,99,120,124,126],[7,14,15,22,23,27,35,59,63,67,71,78,79,81,86,87,91,99,123],[25,26,42,57,59,61,63,73,74,100,123]]},{"rows":["PLAYING","MIGRATE","REFLECT"],"keep":122,"ok":[[11,13,14,15,37,39,49,52,53,54,55,56,60,70,81,101,113,122,123,125,126],[7,11,49,52,56,74,75,99,112,113,116,120,122,124],[7,70,71,88,122]]},{"rows":["VENTURE","PATCHES","TUNNELS"],"keep":87,"ok":[[11,15,87,98],[7,19,23,31,38,39,42,43,52,58,67,71,87,97,103,106,107,112,122],[7,11,23,27,63,71,75,87,91,112,113]]},{"rows":["SAMPLES","MOTIONS","EXTRACT"],"keep":115,"ok":[[11,14,19,39,42,50,51,62,63,75,78,100,103,104,106,114,115],[7,11,19,44,51,52,56,63,71,83,104,108,115,116,120],[21,25,31,73,81,84,88,112,115,116,124]]},{"rows":["ROUTINE","HEAVILY","PORTERS"],"keep":79,"ok":[[11,13,14,15,22,37,53,56,67,69,75,79,88,98,101,120],[39,52,53,58,67,69,79],[11,14,15,22,23,49,55,63,75,78,79,81,86,87]]},{"rows":["GOODBYE","TRACKED","SLOWEST"],"keep":47,"ok":[[7,11,13,15,19,21,35,37,47,51,53,74,76,104,112],[29,30,31,44,45,46,47,53,54,69,71,97,98,108,110,111,112,118,125,126],[13,14,15,23,28,45,46,47,55,60,69,70,71,81,82,88,102,114,120,126]]},{"rows":["CLEANER","LIBERAL","CLOSURE"],"keep":79,"ok":[[14,25,27,30,31,38,56,57,58,73,74,76,79,102,121,126],[7,11,31,41,51,52,55,56,76,79,105],[15,49,50,52,54,78,79,81,83,88,100,101,102,113,114,120]]},{"rows":["SECONDS","BEARING","SPECIES"],"keep":115,"ok":[[25,26,28,41,44,50,51,63,71,82,83,89,90,92,105,108,114,115],[13,14,15,35,37,39,45,46,49,52,67,69,74,75,81,88,89,101,115,120,121,125,126],[14,15,37,38,50,63,70,77,78,79,81,82,98,101,102,114,115]]},{"rows":["READILY","IMAGINE","POSTERS"],"keep":79,"ok":[[11,15,39,52,53,69,79,99,107],[30,38,52,54,56,76,78,79,88,100,102,114,115],[11,15,23,49,55,63,75,79,81,86,87,119]]},{"rows":["TRAVELS","FINANCE","GHASTLY"],"keep":94,"ok":[[30,31,53,62,63,94,95,112,113,126],[7,19,22,25,67,71,76,83,88,89,94,98,104,105,124],[13,14,21,22,23,30,37,69,70,88,94,104]]},{"rows":["COOKIES","HIDEOUS","SQUARED"],"keep":79,"ok":[[7,15,42,43,44,45,63,71,79,107,109],[7,11,15,67,70,73,75,78,79,81,84],[14,37,53,56,63,69,73,78,79,85,89,101,112]]},{"rows":["MANGLED","MUTTERS","OVERSEE"],"keep":62,"ok":[[7,38,39,42,43,47,50,51,62,63,67,70,103,106,112,126],[7,11,15,23,27,55,59,62,63,70,71,74,75,79,81,87,91,126],[15,31,41,44,62,73,76,94,112]]},{"rows":["SCIENCE","WANDERS","TALKERS"],"keep":91,"ok":[[21,37,73,85,86,89,91,100,117],[7,11,14,15,22,23,27,35,59,63,67,74,75,79,87,91,99,123],[15,22,23,27,35,55,59,63,79,86,87,91,99,123]]},{"rows":["WORSTED","FLOWING","PLANETS"],"keep":47,"ok":[[19,22,23,31,35,38,39,47,71,97,100,112],[14,15,44,47,49,53,54,56,69,70,71,81,88,102,103,115,120,124,126],[13,15,28,29,30,31,37,44,45,47,49,50,56,63,69,77,79,81,93,94,95,101,102,103,108,109,111,113,114,120]]},{"rows":["BEATERS","RETRACT","FIDDLES"],"keep":115,"ok":[[11,13,14,15,19,28,29,37,38,39,51,62,63,75,77,78,79,83,93,101,102,103,115,126],[22,26,74,81,82,84,88,112,115,116,124],[7,11,35,51,54,58,63,70,74,83,102,106,115,118,122]]},{"rows":["COURSES","BLASTED","FELINES"],"keep":109,"ok":[[13,14,29,30,37,42,43,45,52,59,61,63,77,78,83,85,101,106,107,109,114,116,125],[21,23,29,30,31,45,46,52,53,54,55,61,69,70,97,98,99,109,112,117,118,125,126],[19,25,35,41,44,57,60,63,70,76,82,83,88,89,99,108,109,121,124]]},{"rows":["COUNTER","STIRRED","OMELETS"],"keep":118,"ok":[[11,19,21,22,29,31,37,42,43,51,53,59,69,70,117,118],[13,15,21,23,38,44,45,46,52,53,54,98,102,104,109,110,112,117,118],[14,38,46,50,54,56,63,67,70,76,82,89,110,118,120]]},{"rows":["VIRTUAL","STEEPER","DEFAULT"],"keep":107,"ok":[[31,35,43,99,103,107],[13,14,23,27,29,31,37,38,41,42,77,79,101,103,105,107,112],[26,43,70,71,74,76,107,124]]},{"rows":["ALIGNED","MANAGER","GLOSSES"],"keep":118,"ok":[[21,31,35,38,41,49,54,69,70,81,98,102,105,118],[7,14,15,28,38,39,44,50,51,55,56,57,63,67,73,118,119],[30,31,46,54,78,79,86,87,101,108,110,116,118,126]]},{"rows":["AWARDED","DIVERSE","FLUTTER"],"keep":47,"ok":[[14,22,30,31,35,41,44,46,47,54,70,78,79,81,84,98,99,104,118,126],[11,15,31,35,43,47,63,67,71,82,83,88,124],[7,39,46,47,54,55,69,70,97,111,119,124]]},{"rows":["INSIGHT","MARSHES","ENCODES"],"keep":122,"ok":[[7,58,60,74,76,122,124],[7,11,15,26,27,31,38,39,56,67,71,74,75,97,102,103,112,120,122,123],[19,26,28,56,58,60,63,67,83,90,92,106,120,122,124]]},{"rows":["DEALERS","GRANTED","BLOOMED"],"keep":79,"ok":[[15,27,28,29,38,39,51,63,74,79,92,93,102,103],[13,14,15,21,22,28,30,31,44,52,53,54,55,60,69,71,76,78,79,98,112,117,118,119,124,126],[13,14,29,30,31,69,73,79,97,98,99,109,125,126]]},{"rows":["EMERGES","ECLIPSE","CENTERS"],"keep":62,"ok":[[22,25,28,41,44,46,62,63,67,70,86,89,92,98,110,126],[28,30,37,44,60,62,76,101],[15,62,63,70,79,126]]},{"rows":["CENTURY","STUNNED","TWIRLED"],"keep":110,"ok":[[15,49,97,104,110],[13,14,15,21,22,23,29,37,46,54,69,71,98,101,110,118,125],[21,31,37,44,45,46,53,54,86,97,98,101,104,109,110,112,117,118]]},{"rows":["CHEMIST","WADDLED","SPELLED"],"keep":103,"ok":[[14,19,38,44,46,50,51,82,83,92,102,103,113,118,120],[7,11,14,39,43,50,51,62,63,67,70,74,97,103,107,110,111,112,115,126],[28,29,31,37,38,71,76,84,99,101,102,103,104,105,112,113]]},{"rows":["HACKERS","CHILLED","PRAYERS"],"keep":79,"ok":[[15,19,22,27,49,63,67,79,81,86,91,113],[7,28,30,31,38,70,79,87,102,104,112],[11,13,14,15,25,26,28,37,49,56,61,63,69,77,78,79,81,88,92,101,125]]},{"rows":["GRINNED","COUPLED","GATHERS"],"keep":87,"ok":[[13,15,21,23,28,37,69,70,71,78,79,86,87,98,125],[11,13,15,37,42,43,47,51,63,67,69,70,82,83,87,99,101,106,107,112],[7,22,23,28,35,55,56,63,67,71,87,88,99,120]]},{"rows":["GREASED","MODULES","SHELTER"],"keep":103,"ok":[[25,37,39,60,63,70,73,75,78,98,101,102,103,124],[7,38,39,43,44,51,57,63,71,83,97,102,103,107,108,114,115,121],[7,21,35,37,70,71,98,99,101,103]]},{"rows":["FOOLISH","BLOWING","CHASTEN"],"keep":47,"ok":[[15,47,56,70,113],[13,14,15,44,47,49,54,56,69,70,71,81,88,101,102,115,120,124,125,126],[7,14,21,22,23,29,30,38,45,47,52,53,54,61,62,63,69,98,112,126]]},{"rows":["ENTAILS","TANGENT","THREADS"],"keep":122,"ok":[[13,50,52,56,58,60,63,67,77,88,97,120,122,124],[7,11,15,22,26,35,49,67,70,84,88,98,113,118,120,122],[11,25,41,44,49,50,53,58,60,61,63,74,82,89,105,108,112,113,116,122,124,125]]},{"rows":["STRIKES","SCATTER","KNOTTED"],"keep":110,"ok":[[13,42,57,62,63,73,106,107,110,126],[13,14,15,21,22,23,44,45,46,52,53,54,70,71,110,118],[14,15,22,23,46,54,70,97,104,110,112,118]]},{"rows":["RESIGNS","FACULTY","FOURTHS"],"keep":59,"ok":[[25,43,44,47,59,60,63,76,89,98,104,107,108,111,123,124],[35,38,39,44,59,60,67,81,123],[7,11,13,14,15,22,26,27,59,63,77,78,79,84,86,90,91,98]]},{"rows":["RESIDES","SCHOLAR","SERPENT"],"keep":121,"ok":[[19,25,51,57,58,60,63,76,83,88,89,120,121,124],[25,38,57,58,98,99,102,104,105,108,112,121],[19,22,23,51,56,67,70,75,81,88,99,113,116,120,121]]},{"rows":["BALONEY","DRIVERS","AMOUNTS"],"keep":62,"ok":[[19,38,39,46,50,51,56,57,60,62,67,73,82,89,97,100],[21,29,30,31,55,61,62,63,69,85,87,93,94,95,119,125,126],[11,38,42,44,49,57,62,63,102,104,106,108,113,121,126]]},{"rows":["SERVICE","SHOWERS","HOSTESS"],"keep":79,"ok":[[21,49,67,70,71,74,79,88,112,116,120],[13,14,15,19,22,23,28,50,51,54,61,63,70,77,78,79,82,83,86,87,92,114,118,125],[7,11,15,19,23,35,43,47,49,51,54,55,67,75,79,81,83,86,87]]},{"rows":["SALIENT","GROUNDS","WINNERS"],"keep":62,"ok":[[7,22,23,28,41,42,43,60,62,67,71,73,74,76,77,81,84,98,107,108,113,116],[25,26,37,38,44,62,63,89,90,101,102,126],[7,11,14,23,27,62,63,70,71,74,75,78,87,91]]},{"rows":["REACHES","SLOBBER","PLAGUES"],"keep":109,"ok":[[21,30,31,44,45,60,108,109,112,124],[13,14,15,21,22,23,39,46,54,109,117,126],[14,44,45,47,60,63,69,78,81,83,97,108,109,111,114]]},{"rows":["SPIRITS","MONITOR","CLIQUES"],"keep":115,"ok":[[13,25,37,38,39,49,50,51,59,63,69,70,77,81,82,92,100,101,102,103,112,113,114,115,123],[11,19,28,35,39,54,73,99,100,112,115],[38,49,51,63,70,102,113,114,115]]},{"rows":["PARENTS","SLATING","NOTICES"],"keep":103,"ok":[[7,14,15,19,25,35,38,39,41,50,51,57,60,63,67,71,73,78,79,83,88,89,99,102,103,105,108,114,115,124],[13,15,29,30,49,52,53,54,55,56,61,69,70,71,101,103,113,115,120,121,125],[7,28,30,39,44,56,57,63,92,99,103,108,120]]},{"rows":["LUCKILY","TAILORS","POUNCED"],"keep":79,"ok":[[15,79,113],[13,14,15,35,38,49,63,70,78,79,99,102,113],[13,42,43,53,58,59,62,63,67,69,70,75,79,123]]},{"rows":["PRESIDE","ENCODED","DENSITY"],"keep":115,"ok":[[13,38,50,57,69,81,102,114,115,116,120,126],[19,26,28,56,58,60,63,67,74,76,88,108,115,124],[7,14,15,39,49,52,56,67,71,104,115]]},{"rows":["FOLDERS","NASTILY","WORKERS"],"keep":79,"ok":[[14,15,19,26,35,49,62,63,79,83,86,90],[49,50,51,56,67,76,79,100],[11,15,19,22,23,26,27,63,75,79,83,86]]},{"rows":["SILENCE","POCKETS","SUMMITS"],"keep":115,"ok":[[19,35,73,76,83,89,98,115],[15,26,27,35,49,51,63,79,81,91,99,113,115],[7,11,49,51,63,71,75,81,98,112,113,115]]},{"rows":["GOODIES","CRAZILY","NEEDLES"],"keep":79,"ok":[[7,11,13,15,42,44,49,56,75,77,79,88,99,101,106,108,120],[52,54,67,69,70,79],[15,22,63,79,82,84,86]]},{"rows":["DOTTING","THAWING","FIGURED"],"keep":115,"ok":[[7,11,35,49,52,56,67,81,99,113,115,116,119,120,123],[13,14,15,37,39,44,49,50,51,52,53,56,57,69,70,88,89,101,102,113,115,120,124,126],[7,19,25,35,50,51,63,67,97,112,115]]}]},"hard":{"R":4,"C":8,"K":2,"puzzles":[{"rows":["TRUSTEES","PARADISE","TRAILERS","LIGHTERS"],"keep":159,"ok":[[21,22,30,31,38,39,44,46,70,71,76,78,97,99,104,112,127,143,148,149,150,158,159,166,167,172,174,198,199,204,206,225,227,232,240],[7,19,23,25,67,71,73,79,82,83,88,89,92,97,98,104,112,134,135,159,161,176,195,199,201,205,228,230,236,237],[25,28,29,30,31,41,52,53,54,57,58,69,76,105,107,117,121,126,127,140,156,157,158,159,169,171,180,181,182,185,186,197,204,233,235,249],[19,31,35,51,103,104,115,127,131,146,159,163,168,231,232,243]],"town":["TRUSTEES","PARADE","TRAILS","LIGHTS"]},{"rows":["VARIABLE","RETAINED","SUNLIGHT","DEBATING"],"keep":249,"ok":[[23,25,28,30,31,38,44,74,75,78,89,92,134,137,169,194,195,201,204,208,209,212,226,240,246,249],[14,41,44,51,52,56,57,60,63,71,84,87,104,116,131,139,140,145,152,153,162,163,168,169,177,193,195,196,212,215,243,244,249],[7,22,39,98,113,116,145,147,148,149,150,152,153,158,159,241,244,248,249],[7,23,26,28,67,75,76,97,100,104,112,140,143,161,164,201,204,225,240,249,250,252]]},{"rows":["PROVIDES","DIVIDING","EXCEPTED","STRIKING"],"keep":207,"ok":[[7,21,37,38,39,50,70,78,79,81,88,100,102,114,115,120,127,135,145,165,166,167,176,178,193,198,206,207,209,211,216,228,240,242,243],[19,25,67,73,97,112,131,137,161,176,195,201,207,225,231,240],[63,207,224],[13,37,49,58,73,74,97,98,112,113,140,142,164,166,201,202,203,204,207,225,226,227,228,231,240]]},{"rows":["STUNNING","CHATTING","SHOULDER","DRAFTING"],"keep":246,"ok":[[13,14,15,21,22,23,29,38,44,52,69,70,71,77,85,97,98,134,141,143,149,151,197,199,225,226,227,229,238,246,253],[7,13,14,15,21,22,23,35,69,98,99,100,101,103,104,112,134,161,198,227,232,238,240,246,254],[13,21,27,29,37,38,39,41,44,52,53,54,63,67,70,71,73,74,85,86,100,140,141,142,194,195,198,201,244,245,246],[22,23,28,29,30,31,70,97,100,102,103,104,112,134,135,161,162,168,197,198,225,226,240,245,246,254]]},{"rows":["CHOPPING","CARRYING","CLASSING","UNSTABLE"],"keep":245,"ok":[[13,14,15,21,22,23,35,69,71,98,99,101,104,112,133,134,161,168,176,198,227,232,236,237,238,240,244,245,246,253,254],[7,11,19,21,25,31,67,98,99,112,114,161,164,168,228,231,232,235,245,249],[28,30,31,69,71,100,101,102,104,112,134,161,199,227,232,237,238,240,245,246],[50,56,60,84,133,146,208,212,216,220,240,243,244,245,248,252]]},{"rows":["STAGGERS","DRAWINGS","REMAINED","PLASTERS"],"keep":183,"ok":[[13,14,15,21,22,23,44,45,47,52,53,55,70,71,109,117,124,126,127,141,142,143,149,150,151,172,173,175,180,181,183,198,199,254],[13,14,15,38,44,45,47,49,52,54,55,56,70,71,81,82,88,101,102,113,114,120,124,127,141,143,145,148,149,172,173,176,177,182,183,184,197,198,199,209,210,216,229,241,242,248],[41,44,51,56,57,60,63,104,108,116,131,139,140,145,148,152,153,156,162,163,168,169,175,177,180,183,193,195,236,243,244,249],[13,21,29,30,45,46,52,53,54,55,61,69,70,97,110,118,119,124,127,133,140,141,142,149,150,151,157,158,161,181,183,189,197,238,252]]},{"rows":["VISITORS","SHORTENS","OPERATES","SIMPLIFY"],"keep":159,"ok":[[28,31,76,103,112,116,127,140,146,152,156,159,204,231,240],[21,22,23,28,29,31,35,38,39,44,45,47,55,69,77,78,98,112,127,134,149,150,151,156,157,159,162,163,166,167,172,173,175,197,198,206,224,225,226,240],[7,14,22,25,28,31,35,38,41,44,46,49,50,52,54,56,58,67,70,73,76,112,114,120,121,122,127,131,134,135,146,150,156,159,163,166,169,177,178,180,184,186,194,195,198,201,242,248,249,250],[7,11,14,15,46,137,145,152,158,159]]},{"rows":["RELIGION","CONFINED","FINISHED","DOMINATE"],"keep":243,"ok":[[25,82,139,155,163,176,194,200,204,224,228,243],[7,35,39,51,56,70,71,88,98,99,113,116,120,127,131,152,184,195,199,200,227,231,243,248],[7,22,23,31,51,57,63,67,71,73,112,131,135,137,193,199,240,243,249],[19,25,51,67,73,75,78,89,92,98,100,131,135,137,146,147,153,156,176,195,204,224,225,228,243]]},{"rows":["MESSAGES","ENTIRETY","PACKAGED","FORECAST"],"keep":207,"ok":[[7,11,15,23,27,35,52,56,78,112,113,116,120,127,131,135,139,145,151,155,163,177,180,184,193,207,240,241,244,248],[44,49,56,60,63,74,76,81,98,116,148,151,180,207],[15,70,71,98,99,112,113,116,127,131,145,148,198,199,200,207,226,227,240,241,244],[7,11,14,15,22,38,54,75,78,79,86,118,134,135,141,161,162,164,165,168,169,176,201,204,207,225,226,232,233,240,252]]},{"rows":["HESITATE","ALIGNING","VACATION","STIRRING"],"keep":246,"ok":[[7,23,25,28,50,71,73,76,97,98,99,100,112,137,156,161,204,224,225,228,244,246],[21,31,69,79,84,86,97,104,107,118,126,168,233,246],[7,19,22,25,28,131,137,140,162,163,168,169,172,176,182,196,208,224,228,246,252],[13,15,21,23,41,49,69,70,97,98,168,170,176,178,197,198,199,225,226,227,232,235,237,238,240,243,245,246]]},{"rows":["RESTORED","PROVIDED","INDENTED","TRIBUTES"],"keep":207,"ok":[[15,56,60,75,81,88,98,112,116,120,124,127,131,145,148,152,193,195,200,207,216,224,252],[7,21,37,38,39,50,70,78,79,81,88,100,102,114,115,120,127,133,134,135,146,164,194,206,207,209,211,216,243],[19,28,42,60,63,92,95,152,202,204,207,224,252],[14,37,49,50,56,69,79,82,83,102,103,127,142,152,164,165,176,177,178,184,197,199,207,210,211,230]]},{"rows":["FOLLOWED","WHIPPING","CROWDING","CHAPTERS"],"keep":245,"ok":[[52,53,56,57,63,67,81,85,89,98,112,134,135,138,139,147,193,196,197,200,201,224,226,240,244,245,248,249],[14,15,22,23,69,70,71,97,98,99,104,112,133,161,168,176,197,225,232,237,240,245,254],[13,14,15,21,22,31,69,76,79,101,104,112,133,161,162,168,176,226,232,236,237,238,239,240,245],[7,13,14,15,21,22,23,28,38,44,45,47,52,53,54,69,71,98,104,109,117,118,124,127,134,141,143,149,150,151,162,168,172,173,182,197,199,226,237,245,246]]},{"rows":["REVISING","DEFINING","SINISTER","BESOUGHT"],"keep":249,"ok":[[7,23,75,99,112,115,137,161,201,225,240,249,252],[19,25,28,67,73,76,88,97,100,137,140,153,161,164,201,225,249,252],[7,19,22,23,25,35,41,44,45,71,99,105,131,137,230,231,236,243,249],[28,35,41,49,112,121,124,131,135,140,143,145,152,153,248,249,252]]},{"rows":["RELIEVED","EXTRACTS","CLOSETED","DEFINITE"],"keep":159,"ok":[[28,35,49,52,76,84,98,105,107,108,111,112,115,127,131,134,137,140,145,147,148,156,159,193,195,196,204,207,209,233,236,239],[21,25,31,73,81,84,88,112,115,116,124,127,149,153,159,209,212,216,240,243,252],[15,30,31,37,38,39,45,46,50,56,61,63,78,79,82,88,101,109,133,135,146,149,159,194,197,207,216,224,237],[19,25,28,70,71,73,76,83,89,97,100,112,137,140,147,153,156,159,161,164,252]]},{"rows":["WREAKING","NEGATIVE","FINISHES","REDEFINE"],"keep":249,"ok":[[29,31,58,69,71,73,74,77,97,102,104,105,106,112,120,137,138,161,162,202,225,226,227,240,244,249,250],[19,26,27,28,137,152,156,159,164,176,194,201,202,204,228,233,249],[7,22,23,31,51,57,63,67,71,73,112,134,135,143,199,223,224,240,243,249],[7,15,19,25,27,76,99,100,105,112,119,135,164,176,204,228,240,243,249,252]]},{"rows":["SPANIELS","PAGEANTS","PASSPORT","SHIRKING"],"keep":238,"ok":[[7,14,15,39,44,45,46,50,69,70,84,85,86,88,92,110,115,127,134,135,141,142,143,145,146,148,156,162,174,178,179,189,198,212,213,214,220,224,238,243],[14,15,22,25,35,41,49,52,55,57,59,60,67,73,76,81,84,88,89,98,99,105,108,110,112,113,127,131,137,142,143,145,148,153,163,168,169,172,177,183,185,187,188,195,201,204,209,212,216,226,227,236,238,240,241],[7,11,14,15,19,22,26,67,131,135,139,141,146,161,164,168,176,180,184,194,195,224,225,228,232,238,240,242,244,248],[13,28,31,41,49,69,70,71,97,98,99,112,113,168,197,225,232,237,238,240,246,252]]},{"rows":["ENCODING","REMINDER","INCIDENT","BANISHED"],"keep":243,"ok":[[19,26,28,58,73,74,76,108,112,138,140,164,176,240,243,252],[27,35,41,44,50,51,57,60,63,92,99,105,106,140,142,220,233,234,243,252],[37,58,67,112,138,162,228,240,243],[7,15,23,25,26,30,35,50,51,63,70,71,83,94,112,131,134,135,137,138,193,211,240,242,243]]},{"rows":["SERVICES","RESPECTS","STARTLES","CLOISTER"],"keep":215,"ok":[[21,49,67,70,71,74,79,88,112,116,120,127,145,163,177,195,202,207,215,216,240,244,248],[11,56,60,71,84,87,88,116,119,127,139,152,180,184,188,195,199,209,212,215,216,244],[14,15,21,22,28,30,31,37,76,78,79,84,85,87,100,101,102,103,127,142,143,150,151,156,158,159,204,206,207,213,215,228,229,230,231],[23,26,37,38,39,42,43,53,54,57,58,74,86,87,101,105,106,117,141,214,215,234,238,250]]},{"rows":["SUBTLETY","REVERENT","CREATURE","SPEAKERS"],"keep":159,"ok":[[7,35,63,97,99,100,105,112,119,137,145,159,164,176,193,227],[7,14,30,38,50,56,63,78,102,140,143,146,152,158,159,164,167,195,201,204,206,225,228,230,240],[25,26,28,35,44,73,76,78,97,150,152,153,154,155,159,161,162,196,197,200,201,202,225],[11,13,14,30,31,37,38,43,52,54,57,59,70,74,75,76,77,78,79,98,101,102,121,127,134,138,139,141,142,158,159,162,165,166,180,182,185,202,203,204,205,206,207,229,230]]},{"rows":["FAINTING","PLAGUING","STEERING","REACTING"],"keep":237,"ok":[[11,13,14,15,19,21,22,26,31,58,60,67,69,70,71,76,97,98,99,112,131,133,139,161,195,237,240,243,250],[14,69,71,81,88,97,100,101,102,103,104,134,145,146,147,161,168,197,209,210,225,236,237],[13,14,29,31,49,70,74,77,78,86,87,90,91,97,98,103,107,117,121,148,152,176,178,225,226,227,237,238,240,243],[21,22,28,31,59,69,99,100,101,112,124,133,161,168,197,225,236,237,240,245,246,252]]},{"rows":["RELATING","ADVANCED","IMPENDED","BREATHER"],"keep":250,"ok":[[25,26,60,73,99,104,105,108,112,137,140,161,201,225,240,249,250,254],[28,44,81,88,92,97,104,106,122,127,131,138,145,152,225,232,250],[7,26,28,56,58,63,76,90,111,152,154,159,202,204,239,248,250,252],[11,21,25,26,27,28,29,41,42,53,57,58,63,69,71,75,86,88,89,90,112,121,122,127,131,137,140,141,142,197,218,220,221,224,244,249,250]]},{"rows":["THROWING","BOOKENDS","COURTESY","INJURIES"],"keep":95,"ok":[[11,25,26,28,29,31,73,88,89,95,97,98,99,112,113,137,138,164,165,176,177,201,202,203,207,225,227,228,240,248,249,252,253],[7,15,26,28,39,49,56,67,69,81,87,88,95,99,101,112,113,127,135,143,167,176,177,184,195,197,209,227,229,240,241],[13,14,19,21,22,26,29,31,37,42,43,45,51,53,77,78,83,84,85,86,90,95,101,106,107,109,115,131,137,181,221,245],[81,91,95,131,138,177,219,223,252]]},{"rows":["THRESHES","COMPILED","SCIENCES","REALIZES"],"keep":219,"ok":[[11,26,63,67,73,75,77,79,91,97,112,138,157,194,201,203,205,207,219,224,240,252],[11,50,51,52,71,74,75,88,99,116,120,127,131,148,162,163,180,195,202,203,207,216,219,224,242,243,248],[21,37,73,85,86,89,91,100,117,127,133,148,149,152,153,165,169,201,213,219,228],[15,76,77,88,101,127,138,143,148,152,204,205,216,219,229]]},{"rows":["BREAKING","BALLASTS","SUITABLE","LICENSES"],"keep":249,"ok":[[11,29,31,39,58,69,73,74,75,77,97,102,104,106,107,112,120,133,137,138,139,161,162,163,201,202,226,227,229,240,244,249,250,251],[14,15,19,22,26,47,51,54,55,58,59,67,81,85,89,99,113,116,117,120,121,127,143,147,150,151,154,155,162,163,176,177,180,184,195,209,212,213,216,217,244,245,248,249],[13,15,35,37,56,57,81,131,141,143,208,209,216,217,240,241,243,248,249],[11,14,15,27,35,43,46,50,56,57,59,67,70,71,73,83,124,127,131,139,142,146,152,153,155,169,172,195,198,201,211,249,252]]},{"rows":["ACTIVATE","RELATIVE","HABITATS","PLEASURE"],"keep":159,"ok":[[7,67,73,76,98,100,112,131,133,140,159,193,202,224,226],[25,26,60,67,147,152,153,156,158,159,164,176,179,194,201,202,203,204,225,227,228,231,254],[19,25,26,28,31,38,67,73,74,76,79,92,97,100,112,127,131,137,138,140,147,152,153,156,159,161,166,172,195,200,201,204,207,220,225,228,240],[13,14,15,21,25,29,30,31,38,44,69,73,74,76,77,98,133,134,153,154,156,158,159,176,196,200,201,225,226,240]]},{"rows":["CALLUSES","FIDDLING","CATERING","MONITORS"],"keep":243,"ok":[[14,15,47,63,70,74,81,85,89,99,112,115,143,159,162,177,198,202,209,212,213,216,217,227,240,243],[7,11,67,97,100,104,131,161,164,168,228,232,241,243,246,250],[7,14,15,19,31,67,76,92,98,99,100,152,161,176,180,228,240,243,249],[11,19,28,35,39,54,73,99,100,112,115,127,147,152,156,163,227,240,243]]},{"rows":["POINTERS","OPPOSITE","HEARTENS","LISTENED"],"keep":159,"ok":[[7,13,19,21,29,31,37,42,43,45,97,101,124,127,133,139,140,141,147,148,149,157,159,161,165,170,171,173,187,229,252],[19,21,42,44,67,69,74,76,90,92,98,100,112,122,124,131,133,154,156,159,162,164,240],[11,14,15,21,22,23,26,28,29,31,37,42,43,44,45,52,53,67,75,78,97,112,118,127,131,133,139,142,143,149,150,151,156,157,159,161,171,172,173,181,194,195,206,224,225,240],[7,11,15,19,27,51,56,63,67,75,81,84,88,95,99,116,131,145,147,152,159,176,177,180,184,193,195,200,207,212,216,220,227]]},{"rows":["THREADED","STARVING","SQUARELY","FOLLOWER"],"keep":245,"ok":[[11,25,41,44,49,50,53,58,60,61,63,67,73,75,77,79,82,108,114,117,137,140,145,146,149,154,156,157,159,172,176,193,196,201,202,204,205,245,250],[14,15,41,45,70,78,97,98,100,101,102,103,133,134,135,168,170,197,198,199,225,226,227,232,235,238,239,245,247],[14,37,53,56,63,73,137,142,193,213,240,245],[52,53,56,57,63,67,81,85,89,98,112,131,145,193,244,245,248,249]]},{"rows":["NOTICING","PULSATES","SWEATERS","MARKETED"],"keep":207,"ok":[[7,28,30,67,76,100,131,176,204,207,228,231,248],[7,11,15,23,35,49,56,71,74,79,112,113,116,117,120,127,131,135,139,145,151,162,163,177,180,181,193,199,202,207,241,245,248],[13,21,22,25,26,27,28,29,31,37,38,56,57,74,76,77,78,79,101,102,122,124,127,138,141,149,150,155,156,157,159,165,166,185,202,204,205,206,207,229,250,252],[7,14,15,22,23,27,35,38,39,49,63,70,71,75,90,98,99,113,116,131,148,152,159,196,200,207,209,212,224,227,241]]},{"rows":["FASTENER","THINKERS","STEADILY","STARTERS"],"keep":159,"ok":[[11,15,26,27,35,49,56,63,74,75,81,84,88,98,99,116,131,145,158,159,193,206,207,209,212,220],[13,14,15,28,31,35,37,38,45,47,54,98,101,118,125,127,134,135,140,141,142,143,156,159,162,165,166,173,182,226,229,246,253],[13,14,22,25,26,31,73,77,78,79,98,104,105,106,131,137,139,159,193,217],[14,15,21,22,28,30,31,44,46,47,52,53,55,70,71,111,118,119,126,127,142,143,150,151,156,158,159,172,174,175,181,183,198,199,239,246]]},{"rows":["SCOURING","ADVANCES","INFORMAL","SMOOTHER"],"keep":250,"ok":[[13,26,28,29,31,44,49,53,69,70,73,85,86,87,88,97,102,134,162,176,197,201,225,233,234,240,246,247,250,253],[28,44,81,88,92,97,104,106,122,127,131,140,156,172,220,225,232,234,250],[15,26,28,58,60,63,87,88,106,204,216,250,252],[14,21,22,25,26,29,30,44,54,58,61,63,86,87,90,91,97,112,125,142,224,225,244,246,247,248,250,251,253]]},{"rows":["PATIENTS","INSPECTS","PRINCESS","COURSING"],"keep":119,"ok":[[7,22,23,25,28,35,41,42,43,44,47,49,52,55,67,73,74,76,81,89,98,99,105,107,108,113,116,119,127,131,135,137,138,145,151,153,156,163,168,169,171,172,176,177,180,195,200,201,204,209,226,227,233,235,236,244,247],[7,56,60,82,84,87,88,116,119,127,131,152,180,184,188,193,210,212,215,216,244,247],[13,21,37,45,52,53,54,55,63,69,76,77,85,97,101,103,109,116,118,119,127,133,140,141,149,161,165,167,173,180,182,183,191,197,227,232,240],[13,14,29,30,38,67,75,76,99,112,119,131,161,168,229,232,235,237,240,244,253]]},{"rows":["TERRACED","TRACKING","SUPPORTS","GRIEVING"],"keep":245,"ok":[[14,19,22,26,31,67,70,74,103,107,112,113,116,117,120,121,127,131,145,149,153,193,195,196,200,206,240,244,245,248,249],[29,30,31,54,69,70,97,100,101,102,103,112,116,117,133,134,162,163,168,197,198,225,226,236,238,239,240,245,246,253,254],[7,11,81,84,85,88,89,112,113,116,117,120,121,127,134,135,138,139,194,209,212,213,216,217,240,241,244,245,248,249],[13,26,69,71,97,99,106,133,134,135,161,162,163,198,226,245,246]]},{"rows":["BRACKETS","PRESENTS","LACROSSE","ABRIDGED"],"keep":126,"ok":[[7,29,30,39,44,46,47,53,54,55,69,70,71,76,79,97,126,127,135,157,158,167,172,174,175,181,182,183,197,198,199,204,207,225,226,254],[13,21,37,49,53,55,69,77,78,81,88,94,95,101,102,113,114,120,126,127,133,143,145,149,164,165,176,177,181,183,184,197,198,205,206,209,210,216,222,223,230,242,254],[7,11,98,99,113,116,124,126,134,135,138,142,152,163,177,184,186,195,209,216,218,252],[15,25,26,28,29,42,44,46,69,78,89,90,91,92,94,97,124,126,127,137,138,140,141,145,194,195,196,198,217,225,252,254]]},{"rows":["CAUCUSED","RUMPLING","UNUSABLE","PUNISHES"],"keep":243,"ok":[[63,69,74,81,88,99,100,103,112,115,131,133,145,152,197,202,209,216,227,228,231,240,243],[7,14,15,67,99,104,131,161,164,168,195,225,227,232,238,243],[14,38,50,88,137,140,146,208,216,240,243,248,249,252],[7,14,19,23,25,30,51,57,63,73,82,112,131,135,137,142,147,153,193,201,210,224,240,243]]},{"rows":["SPRAYING","IMAGINES","SIGNALED","FILLETED"],"keep":207,"ok":[[11,19,22,23,25,26,27,28,30,31,37,74,75,76,97,98,99,104,105,106,108,111,112,120,137,140,143,162,164,166,167,201,202,203,204,206,207,225,226,228,231,243,246,249,250,251,254],[30,38,52,54,56,76,78,79,88,100,102,114,115,127,134,142,148,161,166,176,182,184,194,204,206,207,230,242],[11,15,49,52,63,75,88,112,113,116,145,148,163,207,224,225],[14,15,19,23,27,35,52,55,56,59,63,67,71,75,81,84,85,88,89,131,145,148,149,151,152,153,155,159,193,196,197,199,200,201,203,207,209,224,241]]},{"rows":["MOVEMENT","MODESTLY","SPARRING","PUNISHED"],"keep":243,"ok":[[15,19,39,57,73,78,97,102,112,114,131,137,140,161,164,169,176,204,228,243],[7,14,15,23,25,30,31,35,41,51,63,73,79,140,176,191,195,208,243],[7,14,15,22,23,30,41,45,49,53,70,71,97,98,99,100,101,102,133,162,168,170,171,176,178,179,197,198,199,225,226,232,235,238,239,240,243,246,247,254],[7,14,19,23,25,30,51,57,63,73,82,112,131,201,210,240,243]]},{"rows":["MORALIST","MISLEADS","DEDUCTED","INSULATE"],"keep":95,"ok":[[11,14,15,30,31,35,73,75,83,94,95,104,112,131,134,135,137,138,139,140,147,153,168,176,195,201,202,225,227,240],[11,27,30,52,56,58,67,75,88,92,95,97,100,104,113,120,127,135,139,145,155,158,161,180,184,194,220,224,225,232,248],[57,60,62,63,73,76,89,91,92,94,95,137,140,195,219,222,223,224,249,252],[7,63,74,95,100,116,140,149,162,224,228,240,244]]},{"rows":["ENTAILED","REFLECTS","MATERIAL","HALLWAYS"],"keep":250,"ok":[[13,50,52,56,58,60,63,74,84,104,108,116,131,140,152,161,196,212,224,244,248,250,252],[7,70,71,88,122,127,135,138,195,198,209,216,250],[7,14,15,19,31,76,83,88,112,114,115,118,137,147,161,162,163,164,178,201,204,240,244,246,250],[14,15,19,38,42,67,78,97,100,104,110,112,114,127,131,143,147,161,166,170,176,195,225,228,232,238,240,246,250]]},{"rows":["MODULATE","GRAPHICS","CHARTERS","COMMANDS"],"keep":159,"ok":[[7,35,51,67,73,74,83,97,98,99,134,135,139,140,147,153,159,195,201,224,225,228,240],[13,14,22,31,56,104,112,127,133,141,142,159,164,168,176,184,188,232],[7,13,15,21,22,23,28,29,30,31,38,44,45,46,47,52,53,54,61,69,71,79,98,109,117,118,125,127,134,141,143,149,150,151,156,157,158,159,162,172,173,174,182,189,197,199,226,237,245,246,253],[23,27,31,35,49,52,56,67,81,84,88,112,127,134,138,148,151,152,155,159,163,177,180,184,195,208,209,212,216]]},{"rows":["INACTION","SMACKING","YACHTING","SHOPPING"],"keep":246,"ok":[[28,51,83,131,164,176,188,193,194,200,201,208,224,227,232,246,252],[13,14,29,31,49,70,97,100,101,102,112,113,116,133,162,168,197,225,236,238,240,246,253],[11,22,31,44,97,98,104,108,112,118,164,195,230,236,238,240,246],[13,14,15,21,22,23,69,97,98,99,104,105,112,113,134,168,176,197,198,225,232,236,238,240,244,246,253,254]]},{"rows":["EXPOSURE","GLOSSARY","CRACKLES","MOTIVATE"],"keep":159,"ok":[[15,29,31,104,108,156,159,176,193,200,204,228,240],[30,31,37,63,97,98,100,133,159,161,162,168,176,197,198,199,227],[30,31,76,78,85,86,87,100,102,125,127,158,159,204,206,213,214,215,228,230,253],[7,11,35,50,67,76,97,98,99,100,112,135,140,147,159,195,199,201,224,225,242]]},{"rows":["DEPRIVES","RESIDING","REBOUNDS","REDESIGN"],"keep":249,"ok":[[43,74,81,84,98,113,120,121,123,127,145,148,196,209,212,217,220,226,241,248,249,251],[19,25,75,76,79,99,100,103,112,137,161,176,201,204,225,228,240,249,252],[42,46,49,52,67,73,76,84,88,98,99,108,116,121,124,127,148,151,162,170,177,180,195,201,204,212,226,227,236,249,252],[7,15,23,97,100,140,163,164,169,176,179,185,227,233,236,240,243,249,252]]},{"rows":["PARISHES","STARTLED","SCOURGED","PROMPTER"],"keep":215,"ok":[[7,19,23,25,26,35,50,51,57,63,70,71,73,83,87,92,94,112,131,135,137,138,146,147,153,193,198,199,201,205,207,215,220,222,224,240,242],[14,15,21,22,28,30,31,37,76,78,79,84,85,87,100,101,102,103,127,133,134,141,194,200,206,207,208,213,215,222,223,224,225,231],[13,26,28,29,31,38,73,74,84,85,86,87,89,90,120,121,127,133,134,137,138,139,140,150,153,154,198,201,202,208,210,214,215,218,221,223,248,249],[7,13,15,21,23,29,30,37,38,52,63,70,77,84,85,86,102,193,204,208,214,215,222]]},{"rows":["INTERNED","PLANTERS","CITIZENS","CHASTENS"],"keep":175,"ok":[[31,35,44,60,63,76,81,88,120,140,154,168,172,175,196,202,204,208],[13,15,21,28,29,31,44,45,46,47,52,53,54,55,60,69,70,97,111,118,119,127,133,141,143,149,150,151,156,157,159,161,173,174,175,181,183,188,197,239],[39,44,76,100,127,134,167,172,175,194,200,204,224,228],[7,14,21,22,23,29,30,38,45,47,52,53,54,61,62,63,69,98,112,126,127,134,140,149,150,151,157,162,173,175,182,189,190,197,224,226,232,240,254]]},{"rows":["BOARDING","SCRAWLED","UNFITTED","COUPLING"],"keep":235,"ok":[[7,13,14,15,19,21,29,31,69,75,77,97,100,112,131,133,139,161,168,169,176,195,197,232,233,235,237,238,240,243],[25,26,28,30,41,56,62,63,88,104,105,107,108,137,138,139,171,196,198,208,216,217,218,224,225,235,254],[11,26,27,28,31,42,43,44,47,76,91,107,140,196,199,208,219,224,235,252],[11,13,15,38,51,67,99,104,131,161,168,229,232,234,235,241]]},{"rows":["TRICKLES","PRINTERS","HUNGRILY","SHOWERED"],"keep":159,"ok":[[13,29,30,31,37,69,76,78,79,87,101,102,125,127,141,157,158,159,197,199,204,206,215,229,230,253],[13,21,29,31,37,45,54,97,101,103,124,127,133,140,141,148,149,157,159,161,165,167,173,182,229,231,252],[7,11,15,38,83,100,159,202],[13,14,15,19,22,23,28,50,51,54,61,63,67,70,71,76,81,88,100,101,103,112,113,114,120,133,134,135,147,150,152,156,157,159,178,195,198,200,204,205,207,209,210,216,224,227,231]]},{"rows":["ROUTINES","SCORCHES","STARCHES","SOLEMNLY"],"keep":207,"ok":[[11,13,14,15,22,37,53,56,67,69,75,79,88,98,101,120,127,139,140,141,142,143,165,176,181,184,195,197,207,216,226,229,248],[28,52,63,76,77,78,79,97,156,164,204,205,206,207,224,225],[14,15,21,28,54,60,63,76,78,79,84,86,97,98,116,118,142,143,149,156,204,206,207,212,224,225,244,246,252],[7,15,19,35,63,67,131,133,140,193,207,226,227]]},{"rows":["RADISHES","ROWBOATS","COMPILES","AMBUSHES"],"keep":219,"ok":[[22,23,26,28,35,50,51,60,63,76,89,91,112,134,135,138,140,146,204,217,219,224,240,242,243,252],[7,11,19,56,67,81,83,84,91,97,98,100,104,112,120,127,135,139,164,184,195,209,211,216,219,225,226,232,240,248],[11,50,51,52,71,74,75,88,99,116,120,127,134,138,139,143,152,163,178,179,180,196,199,200,202,203,216,219,226,227,244,248],[11,28,49,58,60,63,88,90,91,93,112,140,145,154,156,194,216,218,219,220,221,224,240,241,250,252]]},{"rows":["PASSAGES","PICKETED","TEMPESTS","BARRELED"],"keep":207,"ok":[[7,11,14,15,52,56,71,75,98,99,112,113,116,120,127,131,134,135,138,139,145,180,184,193,206,207,226,227,240,241,244,248],[7,15,19,22,23,27,35,49,51,63,67,70,71,75,81,147,150,152,155,159,195,198,200,203,207,209,224],[15,19,38,47,51,52,56,79,84,88,99,113,120,127,134,143,147,148,152,180,207,216,227,241,248],[7,11,13,22,23,26,27,31,49,63,70,71,74,75,79,81,85,89,98,99,131,135,139,145,148,149,151,152,153,155,159,163,176,193,196,197,199,200,201,203,207,212,213,216,217,224,225,227]]},{"rows":["POLICIES","PORTENDS","INDUCTED","BRANDISH"],"keep":95,"ok":[[7,11,25,35,71,73,76,88,89,92,95,97,100,135,137,140,143,153,161,164,167,193,198,199,201,204,205,216,223,225,228,229],[11,14,15,22,23,39,49,56,67,84,87,88,95,99,112,116,120,127,139,142,143,145,150,151,163,176,177,184,195,212,216,227,240,241,244,248],[42,60,63,76,81,92,95,140,209,223,224,252],[7,13,14,15,21,23,28,29,30,31,45,71,77,84,86,87,93,95,97,99,100,108,112,133,134,196,197,198,199,237,240,246]]},{"rows":["RESISTED","MINGLING","THOROUGH","ARMORING"],"keep":231,"ok":[[28,39,44,47,51,63,86,89,99,105,108,131,137,193,195,224,231,236,243],[11,19,39,70,104,131,161,168,231],[7,13,19,21,22,39,43,51,69,70,81,82,97,98,99,104,105,148,162,224,229,230,231,241,242,243,248,249,251],[7,31,37,44,92,97,140,162,164,176,204,205,226,231,240]]},{"rows":["POLARITY","AVOIDING","DEPUTIES","STRICKEN"],"keep":249,"ok":[[7,25,26,28,31,35,60,67,73,74,82,83,88,89,97,100,104,109,133,135,137,140,141,145,205,216,217,225,231,236,249],[7,25,27,30,31,73,97,112,123,176,240,249,254],[28,73,95,97,100,112,140,152,156,161,164,196,201,223,225,228,240,249],[13,25,26,57,58,59,60,62,63,74,88,92,94,105,110,111,137,138,194,224,249]]},{"rows":["CLEANSED","HINDERED","SHEATHED","SPARKLED"],"keep":222,"ok":[[14,25,27,30,31,46,52,54,57,59,62,63,70,88,89,90,105,106,108,109,110,117,127,134,137,138,139,142,148,150,152,154,194,217,222,223,233,236,237,238,245],[7,11,15,19,27,49,59,63,67,75,98,99,112,113,131,135,147,155,177,180,195,203,209,212,216,222,224,227],[7,13,21,25,26,28,29,30,35,43,54,58,62,63,67,69,74,88,89,90,97,112,127,135,137,138,139,142,162,195,197,198,208,217,218,221,222,225],[7,14,15,28,30,31,37,38,71,76,78,79,85,87,100,101,102,127,133,134,141,142,195,200,206,207,208,222,223,224,225,230]]},{"rows":["REACTORS","COUNTESS","SLEEPERS","TENDERED"],"keep":159,"ok":[[21,22,28,31,59,70,71,112,123,124,127,147,149,150,156,159,187,198,199,240,251,252],[11,19,21,22,29,31,37,42,43,51,53,59,75,83,84,85,86,93,95,101,106,107,115,139,147,148,149,150,157,159,165,170,171,179,195,197,225,232],[13,14,29,31,37,38,41,42,77,78,101,102,105,106,112,118,122,127,141,142,157,159,165,166,169,170,176,205,206,229,230,233,234,246,250],[7,11,14,15,19,63,67,81,98,112,131,134,135,145,147,158,159,180,193,195,206,207,209,212,216,224]]},{"rows":["WADDLING","SCHEMERS","TWIRLING","CHORUSES"],"keep":238,"ok":[[7,11,14,39,43,67,97,98,99,100,104,131,161,164,168,225,228,231,232,235,238,239,243,254],[13,28,37,41,60,63,76,77,100,101,105,109,110,127,140,141,152,156,164,165,169,176,191,204,228,233,237,238],[21,31,69,70,71,97,98,99,134,135,162,163,168,169,197,198,225,226,232,234,237,238,245,246],[23,25,38,57,63,70,76,77,79,81,82,88,102,103,109,110,112,118,120,121,134,153,159,165,177,194,198,204,205,207,209,210,216,228,230,238,240,246,248,249]]},{"rows":["WHACKING","BARGAINS","FERRYING","PHONETIC"],"keep":245,"ok":[[29,30,31,69,97,98,99,100,101,112,116,133,134,161,168,198,225,236,240,245,254],[7,11,19,21,26,67,71,81,84,85,88,97,98,104,112,116,117,120,122,127,135,139,147,149,152,161,162,165,176,195,199,209,224,225,232,244,245,248],[7,11,14,19,21,25,31,67,71,75,97,112,134,138,161,164,165,168,169,228,232,238,245,249],[7,22,28,29,30,31,37,38,49,53,56,67,69,145,193,194,207,224,228,231,236,245]]},{"rows":["DESSERTS","DEFLECTS","CLEAVERS","WITCHING"],"keep":119,"ok":[[30,51,84,88,98,112,119,123,127,212,216,247,251],[27,70,71,88,119,122,127,138,198,216,247,250],[14,22,38,52,57,58,59,60,62,63,73,74,76,79,102,116,118,119,120,121,122,123,126,127,142,154,166,180,185,186,188,190,191,201,204,207,230,246,248,249,250,251,254],[7,23,30,31,56,67,97,100,112,113,116,119,120,131,161,168,195,225,228,234,244,247,248,254]]},{"rows":["SUMMERED","UNEASILY","TEMPLATE","CLIMBERS"],"keep":159,"ok":[[7,11,19,51,63,67,81,99,112,113,116,120,131,147,159,163,195,207,209,212,216,224],[35,98,104,106,138,156,159,208,252],[15,35,79,97,98,99,100,104,131,159,224,228,232,240,242,248],[22,30,31,38,46,47,118,126,127,134,158,159,166,168,174,175,254]]},{"rows":["CALLUSED","REVERSAL","SPRUCING","SHINGLED"],"keep":207,"ok":[[14,15,47,63,70,74,81,85,89,99,112,115,131,145,196,200,207,209,213,217,227,240,243],[7,14,30,39,46,63,82,88,124,138,139,143,195,201,204,207,224],[37,73,74,75,76,97,98,99,108,138,140,162,164,166,167,176,201,202,204,207,225,226,228,231,233,235,236],[13,14,15,29,67,70,77,79,93,94,124,125,127,134,142,165,195,198,199,207,221,222,224,225,253]]},{"rows":["CLUMSILY","STICKERS","BOARDERS","GROUPERS"],"keep":159,"ok":[[29,104,159,208,226],[13,14,29,30,31,38,44,53,69,71,102,125,126,127,133,141,142,157,158,159,166,167,172,197,199,230,254],[7,13,14,15,19,21,29,31,42,43,44,45,50,51,53,61,69,70,71,73,107,109,122,123,127,135,141,142,143,147,148,157,159,170,171,172,173,178,179,197,198,199,235,250,251],[30,31,38,42,52,54,55,76,101,112,118,119,127,148,152,159,165,166,170,176,180,182,183,204,229,246,247]]},{"rows":["THISTLES","DIRTYING","GARLANDS","TRIMMING"],"keep":245,"ok":[[14,15,21,22,37,67,69,70,101,108,117,124,127,134,135,142,148,149,150,194,197,198,229,236,245],[11,15,21,31,67,97,104,112,131,152,161,164,195,225,228,232,241,245,248],[7,11,26,27,35,49,52,53,67,81,85,88,89,98,112,116,117,120,121,127,131,135,139,145,154,155,181,185,194,195,208,209,212,213,216,217,245,248,249],[14,15,22,23,69,97,134,135,162,163,168,176,197,198,225,226,237,238,245,246,254]]},{"rows":["REVENGED","COVERTLY","SLOVENLY","OVERSEES"],"keep":222,"ok":[[7,14,30,44,70,124,127,131,137,139,146,147,152,153,156,193,195,201,222],[15,30,31,35,44,47,50,56,62,63,131,143,145,156,195,222,254],[23,30,37,60,63,69,131,133,146,158,193,222,228,229],[15,31,41,44,62,73,76,94,112,127,143,169,177,190,201,209,222,240]]},{"rows":["ORGANICS","GLOWERED","TRAINEES","STATUTES"],"keep":159,"ok":[[11,26,28,31,67,127,140,159,168,179,184,195],[14,15,28,53,62,63,76,81,82,83,88,100,101,102,112,120,133,146,152,156,158,159,166,194,200,204,206,207,209,216,224,229,254],[21,22,25,28,29,30,31,41,52,57,59,73,84,89,91,97,99,118,127,140,149,152,153,158,159,169,171,185,187,201,203,217,219,225,227,246],[13,14,22,37,38,50,54,56,76,77,79,81,95,100,101,103,127,142,143,150,159,166,167,176,178,184,205,207,209,223,229,231]]},{"rows":["DECADENT","BURDENED","SHERBETS","SANCTITY"],"keep":231,"ok":[[25,27,28,60,63,67,75,76,97,112,123,138,140,188,195,200,204,207,225,228,231,240,252],[7,11,35,38,39,49,56,63,81,85,120,131,145,148,149,163,176,177,180,193,196,197,212,213,216,231],[7,14,15,30,35,37,44,45,46,69,76,97,103,112,127,134,135,142,158,162,163,165,174,197,225,231,232,240],[11,19,22,26,51,54,67,70,74,97,98,100,101,112,131,134,145,193,231,232]]},{"rows":["POSTURED","STARCHED","SERVICED","COSMETIC"],"keep":207,"ok":[[11,15,50,51,71,84,98,99,113,116,127,131,145,146,148,156,180,184,199,200,207,212,224,227,243],[14,15,21,28,54,60,63,76,78,79,84,86,97,98,116,118,133,134,141,194,200,206,207,212,220,225,244,252],[21,49,67,70,71,74,79,88,112,116,120,127,148,195,196,207,216,240,244,248],[27,35,39,52,55,56,59,133,196,200,203,206,207,224,226,248]]},{"rows":["ESCAPADE","BREEDERS","DRINKERS","FOUNDERS"],"keep":159,"ok":[[26,28,50,74,76,78,98,100,102,112,152,156,158,159,178,204,228,242],[13,15,21,22,23,25,26,27,30,31,37,39,41,43,54,55,58,59,67,77,101,105,127,141,149,150,153,154,158,159,165,169,205,229,233],[13,28,29,30,31,37,45,53,103,109,127,133,140,141,156,158,159,165,167,173,181,231,237],[7,13,22,27,29,31,35,42,50,67,69,70,71,97,123,124,127,157,159,163,170,178,197,198,199]]},{"rows":["ASTOUNDS","HOARDERS","SCHOOLED","FLYOVERS"],"keep":250,"ok":[[26,42,44,50,52,54,74,76,82,86,88,97,122,126,127,131,154,170,172,178,180,182,193,202,210,214,250],[14,15,19,21,29,31,35,37,42,44,45,50,53,59,70,71,97,99,122,125,127,131,133,142,143,147,148,157,159,161,163,170,172,173,178,181,187,198,199,225,227,250],[26,28,29,41,49,58,61,63,69,76,77,84,85,105,106,108,113,114,116,137,138,140,141,145,146,148,149,156,168,169,170,171,172,176,177,178,179,180,197,202,204,210,212,218,221,224,225,233,236,241,244,250],[7,38,41,43,58,73,97,100,120,122,127,164,169,171,186,248,250]]},{"rows":["BUILDERS","IMMUNIZE","MOBILIZE","BLANKETS"],"keep":159,"ok":[[19,21,31,45,53,67,101,127,131,133,147,148,149,159,180,181,195,229],[56,159,226,228],[7,11,14,25,26,27,35,38,76,100,147,153,156,159,176,201,204,225,228],[13,29,30,31,44,45,46,53,54,69,71,76,77,97,98,104,125,127,141,157,159,173,174,181,182,197,198,199,204,225,226,232]]},{"rows":["TREATISE","FINALIST","SOCIABLE","HUMANISM"],"keep":95,"ok":[[13,23,25,26,28,29,31,77,86,89,90,92,93,95,104,133,135,150,152,154,161,176,182,204,205,226,234],[7,31,70,71,83,95,103,104,112,131,137,139,161,164,168,176,177,195,201,225,240],[35,41,52,53,67,74,75,81,95,195,199,208,209,213,240,241,244],[7,19,28,31,50,71,73,76,92,95,97,104,114,120,131,133,137,140,161,164,168,172,176,224]]},{"rows":["RENEWALS","OBLIGATE","CHECKUPS","DREAMERS"],"keep":159,"ok":[[28,31,74,75,99,103,105,127,134,156,159,176,194,200,202,203,227,233],[11,26,74,75,76,97,98,102,112,140,159,202,204,224,226,228,230,231,240,252],[30,31,44,70,97,104,127,134,159,172,224,225,232],[25,26,27,30,31,39,53,57,76,77,78,79,101,126,127,148,150,153,154,155,158,159,176,185,204,205,206,254]]},{"rows":["DONATING","SCHOONER","VAGARIES","STRIDING"],"keep":249,"ok":[[7,15,19,26,67,97,104,112,131,135,140,161,195,201,225,227,240,243,249],[26,28,29,41,42,46,49,50,54,57,58,69,76,77,84,85,104,105,106,107,108,109,112,113,114,115,116,117,196,197,204,212,236,244,249],[14,28,30,39,70,82,88,97,100,131,137,140,147,153,156,162,168,198,210,216,225,243,249],[13,28,37,73,74,97,98,112,140,142,164,166,176,201,202,203,204,207,225,226,227,228,231,240,249,250,252]]},{"rows":["SHARPENS","PLATTERS","BANDANNA","DEMEANED"],"keep":183,"ok":[[21,22,30,31,35,38,44,46,47,52,55,98,112,127,134,149,158,159,162,163,172,174,175,176,180,183,197,224,225,226,240],[13,21,44,45,46,47,52,53,54,55,62,69,70,97,110,111,118,119,125,126,127,133,141,142,143,149,150,151,161,173,175,181,183,190,197,253],[7,11,14,15,19,22,35,49,67,81,131,134,145,162,166,176,183,194,198,208,215,226,240],[15,35,41,44,51,52,57,60,63,71,99,105,108,112,116,139,145,147,148,153,156,162,168,172,174,176,183,195,201,204,244]]},{"rows":["SQUEALED","MOLASSES","REGAINED","FREIGHTS"],"keep":249,"ok":[[13,22,25,49,57,63,69,73,112,113,118,133,141,145,150,151,168,197,201,224,225,249],[11,15,23,25,27,31,39,41,43,47,51,56,57,60,71,92,108,135,137,139,143,147,152,153,156,163,168,169,172,193,198,199,210,218,226,234,243,248,249,252],[41,44,51,52,56,57,60,63,84,104,131,139,140,142,145,148,152,153,162,163,168,169,177,193,195,243,249,252],[25,26,27,71,73,75,121,122,123,124,127,153,154,155,198,199,200,201,249,250,251,252]]},{"rows":["CLEANSES","SQUINTED","COASTING","PROWLERS"],"keep":237,"ok":[[14,25,27,30,31,46,52,54,57,59,62,63,70,88,89,90,105,106,108,109,110,117,127,142,148,150,153,155,158,159,165,166,168,170,171,198,217,218,233,236,237,238,245,246],[21,25,30,41,45,46,61,62,63,69,89,105,109,110,126,133,142,143,197,224,233,237],[19,21,22,23,27,29,30,31,55,67,69,99,100,101,104,112,131,161,232,237,240,247,248,251,253],[7,13,14,15,21,28,31,38,44,53,54,55,97,109,110,117,127,135,142,143,149,156,159,161,166,172,180,181,182,183,237,238,245]]},{"rows":["SWEEPERS","NEGATIVE","REFEREES","CHUCKLES"],"keep":159,"ok":[[13,14,29,30,31,37,38,41,42,77,78,101,102,105,106,112,126,127,141,142,157,158,159,165,166,169,170,176,205,229,233,254],[19,26,27,28,137,152,156,159,164,176,194,201,202,204,228,233,249],[7,28,31,44,50,56,76,82,88,100,116,127,135,159,172,204,228,244],[31,69,70,85,127,159,194,197,198,213]]},{"rows":["CRESCENT","CLICKING","STRAYING","SCOLDING"],"keep":246,"ok":[[25,142,143,168,174,197,198,225,226,232,238,240,246,248],[30,31,112,133,161,168,199,227,236,240,246,254],[19,22,25,27,28,30,31,37,74,76,97,98,104,105,106,107,108,110,111,112,120,137,138,139,140,146,164,166,201,202,203,204,225,226,227,228,231,242,246,249,251],[13,21,22,28,29,30,31,46,69,70,97,102,112,134,162,176,197,225,233,234,237,240,246]]},{"rows":["GLOSSING","BLINKING","OINTMENT","MEDIATOR"],"keep":238,"ok":[[30,31,97,102,104,112,134,161,197,198,229,232,238,240,246],[13,28,30,31,47,69,76,78,97,110,112,133,143,161,199,227,238,240,245,246,252,254],[37,70,104,112,113,164,176,232,238],[31,35,44,46,49,50,51,116,137,145,146,196,224,238]]},{"rows":["SELECTOR","NOTATION","MONUMENT","BULLYING"],"keep":243,"ok":[[11,35,41,44,51,57,62,63,139,224,225,243,249,252,254],[7,19,26,28,86,131,140,164,168,172,176,193,195,196,208,224,231,243,249],[19,25,38,43,76,97,112,114,124,131,137,138,140,161,164,176,203,243],[15,19,31,67,97,112,131,161,195,229,233,239,243,244,248]]},{"rows":["SIZZLING","RATTLING","SPORTING","HERALDED"],"keep":235,"ok":[[67,97,164,168,195,225,228,231,232,235,241],[7,11,67,98,99,100,104,131,161,195,225,228,231,232,235,239],[21,22,23,28,29,30,31,38,41,45,69,77,78,97,98,99,112,162,168,170,171,197,198,225,226,232,235,238,239,240,241,253,254],[7,14,23,27,39,41,43,50,51,63,70,71,73,88,89,92,105,135,137,139,146,147,159,168,195,196,208,217,219,231,235]]},{"rows":["ENDOWING","HATCHING","OFFICERS","INTERACT"],"keep":231,"ok":[[7,26,27,28,31,73,74,76,88,92,100,112,138,140,164,176,204,228,231,236,240,248],[7,23,31,56,97,98,100,112,116,120,131,168,195,228,231,234,244,248,250],[7,42,44,56,63,74,76,98,100,103,127,135,184,191,202,204,231],[31,44,56,138,152,155,164,168,170,172,176,224,228,231,244]]},{"rows":["ENCUMBER","HEAVENLY","ESTEEMED","NEGATING"],"keep":250,"ok":[[13,42,44,58,76,108,140,236,241,248,250,252],[21,26,29,30,31,35,49,58,61,63,71,82,83,131,133,143,145,164,250],[26,28,46,54,58,60,63,74,76,82,84,140,148,154,156,158,196,202,204,206,210,212,214,250,252],[19,26,27,28,76,100,104,108,112,134,137,140,164,204,240,250,252]]},{"rows":["FLIRTING","SLEEPING","BLASTING","CLATTERS"],"keep":237,"ok":[[13,21,22,23,31,69,77,97,112,133,161,168,169,199,227,232,237,240],[13,14,29,31,38,42,77,97,112,113,134,138,176,225,227,237,240,253],[21,23,29,30,31,54,69,97,100,102,103,104,109,112,133,134,135,161,197,227,232,237,238,240,245,248,253,254],[13,21,44,45,46,52,53,54,62,69,70,109,110,117,118,126,127,141,142,149,150,190,197,237,245]]},{"rows":["FLATTERY","PRESUMED","LACROSSE","EMOTIONS"],"keep":126,"ok":[[13,15,21,23,44,45,46,52,53,54,62,69,70,97,110,118,125,126,127,131,133,134,135,157,161,162,163,193,200,208],[13,50,56,69,82,88,126,127,134,145,152,194,197,198,210,216,231,254],[7,11,98,99,113,116,124,126,134,135,138,142,152,163,177,184,186,195,209,216,218,252],[7,14,22,35,38,69,88,97,102,104,112,126,127,131,135,142,163,166,193,197,208,216,225,230,232,240,254]]},{"rows":["SPARKLES","SERVICES","FOREMOST","STROKING"],"keep":207,"ok":[[7,14,15,28,30,31,37,38,71,76,78,79,85,87,100,101,102,127,134,135,142,143,156,158,159,166,194,204,206,207,213,228,229,230],[21,49,67,70,71,74,79,88,112,116,120,127,145,163,177,195,202,207,215,216,240,244,248],[7,11,14,15,23,37,56,75,78,79,82,87,88,92,120,134,135,141,163,164,176,201,204,207,229,240],[37,49,73,74,97,98,112,113,138,164,166,201,202,207,225,226,227,228,231,240,250,251]]},{"rows":["STARRING","EXULTANT","PARTYING","PANICKED"],"keep":243,"ok":[[14,15,22,23,41,45,49,53,70,78,86,97,98,100,101,102,103,133,134,135,168,170,176,178,197,198,199,225,226,227,232,235,238,239,240,243,246,247,254],[31,49,112,143,161,176,224,243],[7,11,14,15,19,21,30,31,67,97,98,99,104,107,112,114,152,161,164,165,195,225,228,231,232,239,243,245,248],[7,25,31,51,57,60,70,71,73,82,83,88,89,92,105,131,134,138,139,199,201,210,211,216,224,233,243,249,252]]},{"rows":["PLACATES","WOODSMEN","CLEANERS","CLOSURES"],"keep":207,"ok":[[14,37,44,45,49,56,76,77,78,79,100,101,102,103,112,113,114,115,120,127,133,145,165,166,167,172,173,177,178,179,184,193,204,205,206,207,229,231,241,243],[7,15,23,31,67,69,74,76,131,133,193,200,207,224,226,227,228,229,239],[14,25,27,30,31,38,56,57,58,73,74,76,79,102,121,126,127,142,148,150,153,155,158,159,166,185,186,201,204,207,230,249],[15,49,50,52,54,78,79,81,83,88,100,101,102,113,114,120,127,135,141,142,177,180,182,204,206,207,209,210,211,216,228,229,241,242]]},{"rows":["CAMPUSES","RUSTLERS","COMBINED","EXISTENT"],"keep":243,"ok":[[7,11,14,15,22,39,43,46,47,56,63,71,74,75,81,99,106,112,115,116,118,135,139,142,143,152,159,162,177,180,184,196,200,202,203,209,227,234,240,243,244,246],[11,15,35,38,39,51,63,102,115,127,138,139,143,163,166,167,179,191,230,243],[11,15,26,35,51,56,71,79,98,99,113,116,120,127,131,148,152,180,184,195,200,207,227,243,244],[14,23,31,112,135,143,168,184,232,240,243,248]]},{"rows":["FISSURES","PARISHES","SWINDLED","WRANGLES"],"keep":222,"ok":[[35,49,67,84,88,94,98,99,116,120,127,163,177,212,216,222,227],[7,19,23,25,26,35,50,51,57,63,70,71,73,83,87,92,94,112,131,135,137,138,146,147,153,193,198,199,201,205,207,215,220,222,224,240,242],[13,14,30,77,78,79,85,86,102,116,117,127,142,165,166,194,206,213,222,224,225,230,244,245],[13,14,21,22,30,76,77,84,85,86,94,100,101,102,124,125,127,133,149,150,205,212,213,214,222,228,229,230,252,253]]},{"rows":["RELISHES","PLACATED","PRIMATES","STATURES"],"keep":207,"ok":[[22,28,63,76,86,89,112,134,140,204,207,217,224,240,243],[14,37,44,45,49,56,76,77,78,79,100,101,102,103,112,113,114,115,120,127,133,134,145,146,152,194,204,205,206,207,224,230,231,236,242,243],[14,15,22,37,49,50,51,56,69,78,79,102,112,113,114,115,120,127,133,142,145,152,164,165,177,178,179,184,193,197,199,200,206,207,230,241,242,243,248],[13,14,22,38,39,76,77,79,81,95,100,102,103,113,127,142,143,150,159,166,167,205,207,209,223,228,230,231]]},{"rows":["ESTIMATE","NOTCHING","FEATURED","VANQUISH"],"keep":231,"ok":[[26,37,58,74,76,97,98,100,112,140,156,202,224,226,230,231,240],[7,21,26,31,56,67,100,112,116,120,131,168,228,231,244,247,248],[13,14,15,19,22,35,37,38,39,49,67,76,77,98,100,101,127,131,133,147,165,184,193,195,200,203,205,224,229,230,231],[7,67,71,84,86,98,102,194,231]]}]}};
 const Fold={
-  id:"fold", title:"The Fold", kind:"Word puzzle", stamp:"Folded", sheetLabel:"The page", resetLabel:"Open the page flat", unit:["fold","folds"], defaultSize:"standard",
+  id:"fold", title:"The Fold", kind:"Word puzzle", stamp:"Folded", sheetLabel:"The page", resetLabel:"Open flat", unit:["fold","folds"], defaultSize:"standard",
   blurb:"Every line is a word. Fold columns under until every line reads as a new one.",
   sizes:[["easy","Easy","one fold"],["standard","Standard","two folds"],["hard","Hard","four lines"]],
-  rules:"<p>Every line on the page is a word. Tap a letter and its whole column folds under, in every line at once. Keep folding until every line reads as a new word.</p><p>Tap a crease to open it again. A check mark means that line reads as a word the way the page is folded now.</p>",
+  rules:"<p>Tap a letter to fold its column under, in every line at once. Tap the crease to open it.</p><p>Make every line a new word. Fewer folds keep the paper crisp.</p>",
+  demo:'<div class="glyph"><i>T</i><i class="gone">R</i><i>A</i><i>I</i><i>L</i><i>S</i></div>',
+  noun:"paper", verb:"is", cond:["crisp","creased","dog-eared","tattered","held together with tape"],
   make(size,num){ const g=FOLD[size], z=g.puzzles[(num-1)%g.puzzles.length]; return {g, z, par:g.K}; },
-  fresh(){ return {f:[]}; },
+  fresh(){ return {f:[], w:[], h:0, t:[]}; },
+  norm(st){ st.w=Array.isArray(st.w)?st.w:[]; st.h=st.h|0; st.t=Array.isArray(st.t)?st.t.slice(0,60):[]; },
+  carry(to,from){ to.w=from.w; to.h=from.h; },
+  wear(st){ return {w:st.w.slice(), h:st.h, t:st.t.slice()}; },
+  badge:["\u{1F4C4}","\u{1F4C3}","\u{1F4D1}","\u{1F5DE}\uFE0F","\u{1FA79}"],
+  // The result in squares: a row for each fold, a square for each line, green where the line read as a word.
+  trail(pz,st){
+    const R=pz.g.R, rows=st.t.map(m=>{ let s=""; for(let r=0;r<R;r++) s+=(m>>r&1) ? "\u{1F7E9}" : "\u2B1C"; return s; });
+    if(!rows.length) rows.push("\u{1F7E9}".repeat(R));
+    return rows.length>8 ? ["+"+(rows.length-7)+" earlier"].concat(rows.slice(-7)) : rows;
+  },
+  // How worn the paper is, from every fold and unfold it has had: 0 crisp ... 4 held together with tape.
+  stage(pz,st){ const over=(st.h|0)-pz.g.K; return over<=0?0 : over<=2?1 : over<=5?2 : over<=9?3 : 4; },
   valid(pz,st){ return !!st && Array.isArray(st.f) && st.f.every(c=>Number.isInteger(c)&&c>=0&&c<pz.g.C) && new Set(st.f).size===st.f.length; },
   solved(pz){ const f=[]; for(let c=0;c<pz.g.C;c++) if(!(pz.z.keep>>c&1)) f.push(c); return {f}; },
   mask(pz,st){ let m=(1<<pz.g.C)-1; for(const c of st.f) m&=~(1<<c); return m; },
   reads(word,m){ let s=""; for(let i=0;i<word.length;i++) if(m>>i&1) s+=word[i]; return s; },
   isWon(pz,st){ const m=this.mask(pz,st); return st.f.length>0 && pz.z.rows.every((w,r)=>pz.z.ok[r].includes(m)); },
-  extra(pz){ return pz.z.town ? "town words" : ""; },
+  extra(pz){ return pz.z.town ? "Town words" : ""; },
   winDelay(pz){ return pz.g.R*130+520; },
   mount(board,pz){
     const g=pz.g, z=pz.z; board.className="page intro"; board.removeAttribute("style"); board.textContent="";
+    for(let c=0;c<g.C;c++){ const k=el("div","crease"); k.dataset.col=c; k.style.gridColumn=String(c+1); k.style.gridRow="1 / span "+g.R; board.append(k); }
     z.rows.forEach((word,r)=>{
-      for(let c=0;c<g.C;c++){ const b=el("button","cell"); b.type="button"; b.dataset.c=c; b.dataset.r=r; b.style.setProperty("--c",c); b.style.setProperty("--r",r); b.append(el("span","ltr",word[c])); board.append(b); }
-      const t=el("div","tick"); t.dataset.r=r; t.append(el("span",null,"\u2713")); board.append(t);
+      for(let c=0;c<g.C;c++){ const b=el("button","cell"); b.type="button"; b.dataset.c=c; b.dataset.r=r; b.style.setProperty("--c",c); b.style.setProperty("--r",r); b.style.gridColumn=String(c+1); b.style.gridRow=String(r+1); b.append(el("span","ltr",word[c])); board.append(b); }
+      const t=el("div","tick"); t.dataset.r=r; t.style.gridColumn=String(g.C+1); t.style.gridRow=String(r+1); t.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.3 3.3L13 4.6"/></svg>'; board.append(t);
     });
     clearTimeout(this._intro); this._intro=setTimeout(()=>board.classList.remove("intro"), 1100);
   },
@@ -304,17 +406,46 @@ const Fold={
     $$(".cell",board).forEach(b=>{ const c=+b.dataset.c, r=+b.dataset.r, f=st.f.includes(c);
       b.classList.toggle("folded",f); b.disabled=won; b.style.setProperty("--k",vis[c]);
       b.setAttribute("aria-label", f ? "Column "+(c+1)+", folded under. Open it." : "Line "+(r+1)+", letter "+z.rows[r][c]+". Fold column "+(c+1)+" under."); });
+    $$(".crease",board).forEach(k=>{ k.dataset.n=Math.min(4, st.w[+k.dataset.col]|0); });
     let good=0;
     $$(".tick",board).forEach(t=>{ const r=+t.dataset.r, ok=any && z.ok[r].includes(m); if(ok) good++;
       t.classList.toggle("on",ok); t.setAttribute("aria-label","Line "+(r+1)+" reads "+this.reads(z.rows[r],m)+(ok?", a word":any?", not a word":"")); });
-    return any ? good+" of "+g.R+" lines read as words" : "The page is flat. Fold a column.";
+    return any ? good+" of "+g.R+" lines are words" : "Fold a column";
   },
   tap(board,pz,st,target){
-    const b=target.closest("[data-c]"); if(!b) return null;
-    const c=+b.dataset.c, i=st.f.indexOf(c); if(i>=0) st.f.splice(i,1); else st.f.push(c);
+    const b=target.closest("button[data-c]"); if(!b) return null;
+    const c=+b.dataset.c, i=st.f.indexOf(c);
+    if(i>=0) st.f.splice(i,1); else { st.f.push(c); st.w[c]=(st.w[c]|0)+1; }
+    st.h=(st.h|0)+1;
+    const mk=this.mask(pz,st); let bits=0; if(st.f.length) pz.z.rows.forEach((w,r)=>{ if(pz.z.ok[r].includes(mk)) bits|=1<<r; });
+    if(st.t.length<60) st.t.push(bits);
+    board.style.setProperty("--tilt", c<pz.g.C/2 ? 1 : -1); restart(board,"flexing");
+    $$('button[data-c="'+c+'"]',board).forEach(x=>restart(x,"turning"));
     return {col:c+1};
   },
-  head(n){ return "Every line is a new word, in "+n+"."; },
+  // The sheet itself: a torn outline, dog-ears, stains and tape, all placed from the page's own
+  // words so the same page always wears the same way.
+  dress(sheet,shadow,layer,pz,st,stage){
+    let seed=7; for(const ch of pz.z.rows.join("")) seed=(seed*31+ch.charCodeAt(0))|0;
+    if(layer.dataset.seed!==String(seed)){
+      layer.dataset.seed=String(seed); layer.textContent=""; const r=rng32(seed^0x5bd1e995);
+      for(let i=0;i<3;i++){ const s=el("div","stain "+(i?"s3":"s2")), d=40+r()*50; s.style.cssText="width:"+d+"px;height:"+(d*(.6+r()*.5))+"px;left:"+(r()*80)+"%;top:"+(r()*70)+"%"; layer.append(s); }
+      const ring=el("div","ring s3"); ring.style.cssText=(r()<.5?"left:":"right:")+(-14+r()*10)+"px;top:"+(30+r()*30)+"%"; layer.append(ring);
+      const x=62+r()*16, tear=el("div","tear s4"), tape=el("div","tape s4"); tear.style.left=x+"%"; tape.style.cssText="left:calc("+x+"% - 26px);transform:rotate("+(-10+r()*20)+"deg)"; layer.append(tear, tape);
+      layer.append(el("div","ear tr"), el("div","ear bl"));
+    }
+    const amp=[0,0,.8,2.4,3.8][stage], e1=stage>=2?18:0, e2=stage>=3?14:0, r=rng32(seed), N=14, M=9, pts=[];
+    const j=()=>{ const v=r(), big=r()>.86 && stage>=3 ? 2.3 : 1; return (amp*v*big).toFixed(1); };
+    pts.push("0px 0px"); for(let i=1;i<N;i++) pts.push((100*i/N).toFixed(1)+"% "+j()+"px");
+    pts.push("calc(100% - "+e1+"px) 0px", "100% "+e1+"px");
+    for(let i=1;i<M;i++) pts.push("calc(100% - "+j()+"px) "+(100*i/M).toFixed(1)+"%");
+    pts.push("100% 100%"); for(let i=N-1;i>=1;i--) pts.push((100*i/N).toFixed(1)+"% calc(100% - "+j()+"px)");
+    pts.push(e2+"px 100%", "0px calc(100% - "+e2+"px)");
+    for(let i=M-1;i>=1;i--) pts.push(j()+"px "+(100*i/M).toFixed(1)+"%");
+    const poly="polygon("+pts.join(",")+")"; sheet.style.clipPath=poly; shadow.style.clipPath=poly;
+    sheet.style.setProperty("--e1",e1+"px"); sheet.style.setProperty("--e2",e2+"px"); sheet.style.setProperty("--age",String(stage/4));
+  },
+  head(){ return "Every line is a new word."; },
   note(pz){ const z=pz.z; if(!z.town) return ""; const w=z.town.slice(), last=w.pop(); return "Town words on this page: "+(w.length?w.join(", ")+" and ":"")+last+"."+(z.note?" "+z.note:""); },
   list(pz){ return pz.z.rows.map(w=>[w, this.reads(w,pz.z.keep)]); },
   sizeName(size){ return size; }
@@ -433,10 +564,24 @@ const Balance={
   id:"balance", title:"Balance the Ledger", kind:"Number puzzle", stamp:"Balanced", sheetLabel:"Ledger page", resetLabel:"Start over", unit:["move","moves"], defaultSize:"5",
   blurb:"Every amount is entered twice, in black ink and in red. Trade inks until every row and column comes to zero.",
   sizes:[["4","Easy","4 by 4"],["5","Standard","5 by 5"],["6","Hard","6 by 6"]],
-  rules:"<p>Every amount on the page was entered twice, as bookkeepers do: once in <b>black ink</b> and once in <b class=\"r\">red ink</b>. The small letter shows which two entries belong together. Tap either one and the pair trades inks.</p><p>Black adds to its row and its column, and red takes away. The figures along the right and the bottom show what each row and column comes to now. The books balance when every one of them is zero. Entries on a shaded square are already posted and can't be changed.</p>",
+  rules:"<p>Each amount is entered twice, in black and in red. The small letter marks the pair. Tap one and the pair trades inks.</p><p>Black adds, red subtracts. Bring every row and column to zero.</p><p>Shaded entries are fixed. Extra trades leave ink.</p>",
+  demo:'<div class="glyph inks"><i><span class="k">7</span><span class="r">(7)</span></i><i><span class="k">7</span><span class="r">(7)</span></i></div>',
+  noun:"books", verb:"are", cond:["clean","spotted","smudged","ink-stained","drenched in ink"],
   cache:new Map(),
   make(size,num){ const k=size+":"+num; if(!this.cache.has(k)) this.cache.set(k, generate(+size,num)); return this.cache.get(k); },
-  fresh(pz){ return {g:pz.startSigns.slice(), last:-1}; },
+  fresh(pz){ return {g:pz.startSigns.slice(), last:-1, h:0, b:[], t:[]}; },
+  norm(st){ st.h=st.h|0; st.b=Array.isArray(st.b)?st.b.filter(x=>x && Number.isInteger(x.i)).slice(0,30):[]; st.t=Array.isArray(st.t)?st.t.slice(0,60):[]; },
+  carry(to,from){ to.h=from.h; to.b=from.b; },
+  wear(st){ return {h:st.h, b:st.b.slice(), t:st.t.slice()}; },
+  badge:["\u{1F4D7}","\u{1F4D2}","\u{1F4D9}","\u{1F4D5}","\u{1F4D3}"],
+  // The result in dots: one for each trade, green if it put the pair right, red if it was wasted.
+  trail(pz,st){
+    const dots=st.t.map(x=>x ? "\u{1F7E2}" : "\u{1F534}"); if(!dots.length) return ["\u{1F7E2}".repeat(pz.par)];
+    const lines=[]; for(let i=0;i<dots.length;i+=10) lines.push(dots.slice(i,i+10).join("")); return lines;
+  },
+  // How marked up the books are, from every trade past par: 0 clean ... 4 drenched in ink.
+  stage(pz,st){ const over=(st.h|0)-pz.par; return over<=0?0 : over<=3?1 : over<=7?2 : over<=12?3 : 4; },
+  dress(){},
   valid(pz,st){ const s=st&&st.g; if(!Array.isArray(s) || s.length!==pz.n*pz.n) return false;
     for(let i=0;i<s.length;i++){ if(i===pz.hole){ if(s[i]!==0) return false; continue; }
       if(s[i]!==1 && s[i]!==-1) return false; if(s[pz.mate[i]]!==-s[i]) return false; if(pz.fixed[i] && s[i]!==pz.sol[i]) return false; }
@@ -445,7 +590,7 @@ const Balance={
   nets(pz,st){ const n=pz.n, rows=new Array(n).fill(0), cols=new Array(n).fill(0);
     for(let i=0;i<n*n;i++){ const v=(st.g[i]||0)*pz.val[i]; rows[Math.floor(i/n)]+=v; cols[i%n]+=v; } return {rows, cols}; },
   isWon(pz,st){ const t=this.nets(pz,st); return t.rows.every(v=>v===0) && t.cols.every(v=>v===0); },
-  extra(pz){ return pz.entries+" double entries"; },
+  extra(){ return ""; },
   winDelay(pz){ return pz.n*2*60+520; },
   show(v){ return v===0 ? "0" : (v>0 ? "+"+v : "\u2212"+(-v)); },
   mount(board,pz){
@@ -460,6 +605,7 @@ const Balance={
     }
     for(let c=0;c<n;c++){ const d=el("div","bal col"); d.dataset.col=c; d.style.setProperty("--o",n+c); d.append(el("span")); board.append(d); }
     const corner=el("div","bal corner"); corner.setAttribute("aria-hidden","true"); board.append(corner);
+    board.append(el("div","blots"));
     const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("class","link"); svg.setAttribute("aria-hidden","true"); svg.append(document.createElementNS(SVGNS,"line")); board.append(svg);
     clearTimeout(this._intro); this._intro=setTimeout(()=>board.classList.remove("intro"), 1000);
   },
@@ -469,24 +615,39 @@ const Balance={
       b.classList.toggle("red",red); b.classList.toggle("posted",posted); b.classList.toggle("last", pz.entry[i]===st.last && !won);
       $(".amt",b).textContent=red?"("+v+")":String(v); b.disabled=posted||won;
       b.setAttribute("aria-label","Row "+(Math.floor(i/n)+1)+", column "+(i%n+1)+": "+v+", "+(red?"red ink":"black ink")+", entry "+TAGS[pz.entry[i]]+", partner in row "+(Math.floor(m/n)+1)+", column "+(m%n+1)+(posted?", posted":"")); });
-    const set=(d,v,what)=>{ const s=this.show(v), span=d.firstChild; if(span.textContent!==s){ if(span.textContent!=="") restart(d,"bump"); span.textContent=s; }
-      d.classList.toggle("zero",v===0); d.setAttribute("aria-label",what+" comes to "+v); };
+    const set=(d,v,what)=>{   // a changed total rolls to its new figure
+      const span=d.firstChild, old=d.dataset.v; d.dataset.v=v; d.classList.toggle("zero",v===0); d.setAttribute("aria-label",what+" comes to "+v);
+      if(old===undefined || +old===v || calm()){ span.textContent=this.show(v); return; }
+      restart(d,"bump"); cancelAnimationFrame(d._raf);
+      const from=+old, t0=performance.now(), step=now=>{ const k=Math.min(1,(now-t0)/260), e=1-Math.pow(1-k,3); span.textContent=this.show(Math.round(from+(v-from)*e)); if(k<1) d._raf=requestAnimationFrame(step); };
+      d._raf=requestAnimationFrame(step); };
     $$("[data-row]",board).forEach(d=>set(d,t.rows[+d.dataset.row],"Row "+(+d.dataset.row+1)));
     $$("[data-col]",board).forEach(d=>set(d,t.cols[+d.dataset.col],"Column "+(+d.dataset.col+1)));
+    const layer=$(".blots",board); while(layer.children.length>st.b.length) layer.lastChild.remove();
+    st.b.forEach((bl,k)=>{ let d=layer.children[k];
+      if(!d){ d=el("i","blot v"+(bl.v|0)+(bl.k===-1?" red":"")+(bl.m?" smear":"")); d.style.setProperty("--s",(bl.s||6)+"px"); d.style.setProperty("--a",(bl.a|0)+"deg"); layer.append(d); }
+      const cell=$('[data-i="'+bl.i+'"]',board); if(cell){ d.style.left=(cell.offsetLeft+bl.x*cell.offsetWidth)+"px"; d.style.top=(cell.offsetTop+bl.y*cell.offsetHeight)+"px"; } });
     const done=t.rows.filter(v=>v===0).length+t.cols.filter(v=>v===0).length;
-    return done+" of "+(2*n)+" rows and columns balance";
+    return done+" of "+(2*n)+" balanced";
   },
   tap(board,pz,st,target){
     const b=target.closest("[data-i]"); if(!b) return null;
     const i=+b.dataset.i; if(pz.fixed[i]) return null;
     const m=pz.mate[i], other=$('[data-i="'+m+'"]',board);
-    st.g[i]=-st.g[i]; st.g[m]=-st.g[m]; st.last=pz.entry[i];
-    restart(b,"flipin"); restart(other,"flipin");
-    const line=$(".link line",board), mid=e=>[e.offsetLeft+e.offsetWidth/2, e.offsetTop+e.offsetHeight/2], p=mid(b), q=mid(other);
-    line.setAttribute("x1",p[0]); line.setAttribute("y1",p[1]); line.setAttribute("x2",q[0]); line.setAttribute("y2",q[1]); restart(line.parentNode,"show");
+    st.g[i]=-st.g[i]; st.g[m]=-st.g[m]; st.last=pz.entry[i]; st.h=(st.h|0)+1;
+    if(st.t.length<60) st.t.push(st.g[i]===pz.sol[i] ? 1 : 0);
+    if(st.h>pz.par && st.b.length<30){   // a trade past par drops ink by the entry that was tapped, in the ink it turned
+      const stage=this.stage(pz,st), r=Math.random, lo=()=>+(.1+r()*.14).toFixed(2), hi=()=>+(.76+r()*.14).toFixed(2);
+      const at=[[hi,lo],[lo,hi],[hi,hi]][Math.floor(r()*3)];   // any corner but the top left, where the pair's letter sits
+      st.b.push({i, x:at[0](), y:at[1](), s:Math.round(5+r()*4+stage*1.5), v:Math.floor(r()*3), k:st.g[i], m:stage>=2 && st.b.length%3===2 ? 1 : 0, a:Math.round(r()*360)});
+    }
+    b.classList.remove("late"); other.classList.add("late"); restart(b,"flipin"); restart(other,"flipin");
+    const line=$(".link line",board), mid=e=>[e.offsetLeft+e.offsetWidth/2, e.offsetTop+e.offsetHeight/2], p=mid(b), q=mid(other), len=Math.hypot(q[0]-p[0], q[1]-p[1]);
+    line.setAttribute("x1",p[0]); line.setAttribute("y1",p[1]); line.setAttribute("x2",q[0]); line.setAttribute("y2",q[1]); line.style.strokeDasharray=String(len);
+    if(!calm() && line.animate) line.animate([{strokeDashoffset:len, opacity:.75},{strokeDashoffset:0, opacity:.75, offset:.45},{strokeDashoffset:0, opacity:0}],{duration:680, easing:"ease-out"});
     return {entry:TAGS[pz.entry[i]]};
   },
-  head(n){ return "The books balance, in "+n+"."; },
+  head(){ return "The books balance."; },
   note(){ return ""; },
   list(){ return []; },
   sizeName(size){ return size+" by "+size; }
@@ -494,25 +655,24 @@ const Balance={
 const GAMES={fold:Fold, balance:Balance};
 
 // ---- one view per game, built from the same pieces ----
-const cur={}, opened=new Set();
+const cur={}, opened=new Set(), helped={};
 const part=(id,name)=>$('#v-'+id+' [data-el="'+name+'"]');
 const plural=(n,unit)=>n===1?"1 "+unit[0]:n+" "+unit[1];
 const clock=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
 
 function buildView(id){
   const g=GAMES[id], v=$("#v-"+id);
-  v.innerHTML='<div class="ghead"><h2>'+g.title+'</h2><p class="issue" data-el="issue"></p></div>'
-    +'<details class="rules" data-el="rules"><summary>How to play</summary>'+g.rules+'</details>'
-    +'<div class="sizes" role="group" aria-label="Puzzle size">'+g.sizes.map(s=>'<button type="button" data-size="'+s[0]+'"><b>'+s[1]+'</b>'+s[2]+'</button>').join("")+'</div>'
-    +'<section class="sheet" data-el="sheet" aria-label="'+g.sheetLabel+'"><div data-el="board"></div><div class="stamp" data-el="stamp" hidden>'+g.stamp+'</div></section>'
+  v.innerHTML='<div class="ghead"><div><h2>'+g.title+'</h2><p class="issue" data-el="issue"></p></div><button class="help" type="button" data-act="help" aria-expanded="false" aria-label="How to play">?</button></div>'
+    +'<div class="howto" data-el="rules" hidden><div class="demo" aria-hidden="true">'+g.demo+'</div>'+g.rules+'</div>'
+    +'<div class="sizes" role="group" aria-label="Puzzle size" data-el="sizes">'+g.sizes.map(s=>'<button type="button" data-size="'+s[0]+'" title="'+s[2]+'">'+s[1]+'</button>').join("")+'</div>'
+    +'<div class="paperwrap" data-el="wrap"><div class="pshadow" data-el="shadow"></div><section class="sheet" data-el="sheet" aria-label="'+g.sheetLabel+'"><div class="wearlayer" data-el="wear" aria-hidden="true"></div><div data-el="board"></div><p class="cond" data-el="cond"></p><div class="stamp" data-el="stamp" hidden>'+g.stamp+'</div></section></div>'
     +'<p class="meter"><span data-el="status" role="status" aria-live="polite"></span><span data-el="count"></span></p>'
-    +'<div class="actions"><button class="btn" type="button" data-act="reset">'+g.resetLabel+'</button><span class="pager"><button class="btn" type="button" data-act="prev" aria-label="The day before">\u2039 Earlier</button><button class="btn" type="button" data-act="next" aria-label="The day after">Later \u203a</button></span></div>'
-    +'<section class="result" data-el="result" hidden><h3 data-el="head"></h3><p class="fine" data-el="note"></p><ul class="pairs" data-el="list"></ul>'
-    +'<div class="share"><p data-el="share"></p><button class="btn" type="button" data-act="copy">Copy result</button></div><div class="onward" data-el="onward"></div></section>';
+    +'<div class="actions"><button class="btn" type="button" data-act="reset">'+g.resetLabel+'</button><span class="pager"><button class="btn" type="button" data-act="prev" aria-label="The day before">\u2039</button><button class="btn" type="button" data-act="next" aria-label="The day after">\u203a</button></span></div>'
+    +'<section class="result" data-el="result" hidden><h3 data-el="head"></h3><div class="pills" data-el="pills"></div><p class="trail" data-el="trail"></p><ul class="pairs" data-el="list"></ul><p class="fine" data-el="note"></p><div class="onward" data-el="onward"></div><p class="sharetext" data-el="share" hidden></p><p class="more" data-el="more"></p></section>';
   part(id,"board").addEventListener("click", e=>{
     const c=cur[id]; if(!c || c.won) return;
     const move=g.tap(part(id,"board"), c.pz, c.st, e.target); if(!move) return;
-    c.moves++; if(c.t0==null) c.t0=Date.now();
+    c.moves++; if(c.t0==null) c.t0=Date.now(); buzz(6);
     if(c.moves===1 && !c.replay) track("start", Object.assign({game:id, size:c.size, num:c.num}, move));
     if(g.isWon(c.pz,c.st)) win(id); else { saveProgress(id); refresh(id); }
   });
@@ -520,12 +680,14 @@ function buildView(id){
     const s=e.target.closest("[data-size]"), a=e.target.closest("[data-act]"), c=cur[id];
     if(s && c && s.dataset.size!==c.size) return openPuzzle(id, s.dataset.size, c.num);
     if(!a || !c) return;
+    if(a.dataset.act==="help") showHelp(id, part(id,"rules").hidden);
     if(a.dataset.act==="prev" && c.num>1 && !PREVIEW) openPuzzle(id, c.size, c.num-1);
     if(a.dataset.act==="next" && c.num<TODAY_NUM) openPuzzle(id, c.size, c.num+1);
     if(a.dataset.act==="reset") resetPuzzle(id);
     if(a.dataset.act==="copy") copyResult(id, a);
   });
 }
+function showHelp(id,on){ part(id,"rules").hidden=!on; $('#v-'+id+' [data-act="help"]').setAttribute("aria-expanded", String(on)); }
 
 function commitTime(id){ const c=cur[id]; if(c && c.t0!=null){ c.secs+=Math.min(1800, (Date.now()-c.t0)/1000); c.t0=null; } }
 function saveProgress(id){ const c=cur[id]; if(!c || c.replay) return; store.progress[keyOf(id,c.size,c.num)]={st:c.st, m:c.moves, s:Math.round(c.secs+(c.t0!=null?(Date.now()-c.t0)/1000:0))}; saveStore(); }
@@ -536,77 +698,118 @@ function openPuzzle(id,size,num){
   num=Math.min(Math.max(1,num|0), TODAY_NUM);
   const pz=g.make(size,num), k=keyOf(id,size,num), res=store.results[k], prog=store.progress[k];
   const c=cur[id]={size, num, pz, st:null, moves:0, secs:0, t0:null, won:false, shown:false, replay:false};
-  if(res){ c.st=g.solved(pz); c.moves=res.m; c.secs=res.s||0; c.won=true; c.shown=true; }
+  if(res){ c.st=g.solved(pz); if(res.w) Object.assign(c.st, JSON.parse(JSON.stringify(res.w))); c.moves=res.m; c.secs=res.s||0; c.won=true; c.shown=true; }
   else if(prog && g.valid(pz,prog.st)){ c.st=prog.st; c.moves=prog.m|0; c.secs=prog.s|0; }
   else c.st=g.fresh(pz);
-  g.mount(part(id,"board"), pz);
+  g.norm(c.st); c.stage=null;
+  g.mount(part(id,"board"), pz); restart(part(id,"wrap"),"deal");
   part(id,"sheet").classList.toggle("still", c.won); part(id,"stamp").style.removeProperty("--sd");
   store.prefs["size:"+id]=size; saveStore();
-  part(id,"rules").open=!Object.keys(store.results).some(x=>x.startsWith(id+":"));
+  if(!helped[id]){ helped[id]=1; showHelp(id, !Object.keys(store.results).some(x=>x.startsWith(id+":"))); }   // the how-to opens by itself until a first page is solved
   refresh(id);
   if(!opened.has(k)){ opened.add(k); track("open",{game:id, size, num, day:num===TODAY_NUM?"same day":"archive"}); }
 }
 
 function refresh(id){
   const g=GAMES[id], c=cur[id]; if(!c) return;
-  const status=g.paint(part(id,"board"), c.pz, c.st, c.won);
-  part(id,"status").textContent=c.won ? "Solved." : status;
-  part(id,"count").textContent=g.unit[1][0].toUpperCase()+g.unit[1].slice(1)+": "+c.moves+" \u00b7 par "+c.pz.par;
-  const extra=g.extra(c.pz);
-  part(id,"issue").textContent=numLabel(c.num)+" \u00b7 "+longDate(dateOfNum(c.num))+(extra?" \u00b7 "+extra:"");
+  const status=g.paint(part(id,"board"), c.pz, c.st, c.won), stage=g.stage(c.pz,c.st), wrap=part(id,"wrap");
+  if(c.stage!=null && stage>c.stage){ restart(wrap,"crumple"); buzz(18); }
+  c.stage=stage; wrap.dataset.stage=stage; part(id,"sheet").dataset.stage=stage;
+  g.dress(part(id,"sheet"), part(id,"shadow"), part(id,"wear"), c.pz, c.st, stage);
+  part(id,"cond").textContent=g.noun[0].toUpperCase()+g.noun.slice(1)+": "+g.cond[stage];
+  part(id,"status").textContent=c.won ? "Solved" : status;
+  part(id,"count").textContent=plural(c.moves,g.unit)+", par "+c.pz.par;
+  const issue=part(id,"issue"), extra=g.extra(c.pz); issue.textContent=numLabel(c.num)+", "+longDate(dateOfNum(c.num));
+  if(extra) issue.append(el("span","tag",extra));
+  part(id,"sizes").style.setProperty("--i", Math.max(0, g.sizes.findIndex(s=>s[0]===c.size)));
   $$("#v-"+id+" [data-size]").forEach(b=>{ b.setAttribute("aria-pressed", String(b.dataset.size===c.size)); b.classList.toggle("done", !!store.results[keyOf(id,b.dataset.size,c.num)]); });
   $('#v-'+id+' [data-act="prev"]').disabled=c.num<=1 || PREVIEW; $('#v-'+id+' [data-act="next"]').disabled=c.num>=TODAY_NUM;
-  $('#v-'+id+' [data-act="reset"]').textContent=c.won ? "Play it again" : g.resetLabel;
+  $('#v-'+id+' [data-act="reset"]').textContent=c.won ? "Play again" : g.resetLabel;
   part(id,"sheet").classList.toggle("won", c.won); part(id,"stamp").hidden=!c.won;
   part(id,"result").hidden=!(c.won && c.shown);
   if(c.won && c.shown) fillResult(id);
 }
 
+function shareLine(id){
+  const g=GAMES[id], c=cur[id], stage=c.stage|0;
+  return [g.title+" "+(PREVIEW?"preview":"No. "+c.num)+" ("+g.sizeName(c.size)+")", plural(c.moves,g.unit)+", par "+c.pz.par+", "+g.noun+" "+g.cond[stage]+" "+g.badge[stage]]
+    .concat(g.trail(c.pz,c.st), [SITE]).join("\n");
+}
+
 function fillResult(id){
-  const g=GAMES[id], c=cur[id], n=plural(c.moves,g.unit), par=c.pz.par;
-  part(id,"head").textContent=g.head(n);
-  const bits=[c.moves<=par ? "That is par for this page: nothing wasted." : "Par for this page is "+par+"."];
-  if(c.secs>=1) bits.push("Time: "+clock(c.secs)+".");
-  const note=g.note(c.pz); if(note) bits.push(note);
-  part(id,"note").textContent=bits.join(" ");
+  const g=GAMES[id], c=cur[id], par=c.pz.par, stage=c.stage|0, key=keyOf(id,c.size,c.num)+":"+c.moves+":"+stage+":"+Math.round(c.secs);
+  const result=part(id,"result"); if(result.dataset.key===key) return; result.dataset.key=key;   // fill once, so the pills don't replay
+  part(id,"head").textContent=g.head();
+  const pills=part(id,"pills"); pills.textContent="";
+  const pill=(text,good)=>{ const s=el("span","pill"+(good?" good":""),text); s.style.setProperty("--n",pills.children.length); pills.append(s); };
+  pill(plural(c.moves,g.unit), c.moves<=par && stage===0); pill("par "+par); if(c.secs>=1) pill(clock(c.secs)); pill(g.badge[stage]+" "+g.noun+" "+g.cond[stage], stage===0);
+  const trail=part(id,"trail"), rows=g.trail(c.pz,c.st); trail.textContent=rows.join("\n");
+  trail.setAttribute("aria-label", id==="fold" ? "Fold by fold: "+c.st.t.length+" folds, a green square for each line that read as a word" : "Trade by trade: "+c.st.t.filter(x=>x).length+" good, "+c.st.t.filter(x=>!x).length+" wasted");
   const ul=part(id,"list"); ul.textContent="";
-  g.list(c.pz).forEach(([a,b])=>{ const li=el("li"); li.append(document.createTextNode(a+" folds to "), el("b",null,b)); ul.append(li); });
-  part(id,"share").textContent=g.title+" "+(PREVIEW?"preview":"No. "+c.num)+" ("+g.sizeName(c.size)+"): "+n+", par "+par+". "+SITE;
+  g.list(c.pz).forEach(([a,b])=>{ const li=el("li"); li.append(document.createTextNode(a+" \u2192 "), el("b",null,b)); ul.append(li); });
+  const note=g.note(c.pz); part(id,"note").textContent=note; part(id,"note").hidden=!note;
+  part(id,"share").textContent=shareLine(id); part(id,"share").hidden=true;
   const on=part(id,"onward"); on.textContent="";
-  const next=g.sizes.find(s=>!store.results[keyOf(id,s[0],c.num)]);
-  if(next){ const b=el("button","btn solid","Try the "+next[1].toLowerCase()+" page"); b.type="button"; b.addEventListener("click",()=>{ openPuzzle(id,next[0],c.num); part(id,"sheet").scrollIntoView({behavior:"smooth",block:"center"}); }); on.append(b); }
-  const other=id==="fold"?"balance":"fold"; const a=el("a","btn",GAMES[other].title); a.href="#"+other; on.append(a);
-  const s=el("a","btn","Your scores"); s.href="#scores"; on.append(s);
+  const at=g.sizes.findIndex(s=>s[0]===c.size), order=g.sizes.slice(at+1).concat(g.sizes.slice(0,at));   // the next size up first
+  const next=order.find(s=>!store.results[keyOf(id,s[0],c.num)]), other=id==="fold"?"balance":"fold";
+  if(next){ const b=el("button","btn solid","Play "+next[1].toLowerCase()); b.type="button"; b.addEventListener("click",()=>{ openPuzzle(id,next[0],c.num); part(id,"sizes").scrollIntoView({behavior:"smooth",block:"start"}); }); on.append(b); }
+  else { const a=el("a","btn solid","Play "+GAMES[other].title); a.href="#"+other; on.append(a); }
+  const copy=el("button","btn",navigator.share ? "Share" : "Copy result"); copy.type="button"; copy.dataset.act="copy"; on.append(copy);
+  const more=part(id,"more"); more.textContent="";
+  if(next){ const a=el("a",null,GAMES[other].title); a.href="#"+other; more.append(a); }
+  const s=el("a",null,"Scores"); s.href="#scores"; more.append(s);
 }
 
 function win(id){
   const g=GAMES[id], c=cur[id]; commitTime(id); c.won=true;
   const k=keyOf(id,c.size,c.num), secs=Math.round(c.secs);
   if(!c.replay && !store.results[k]){
-    store.results[k]={m:c.moves, p:c.pz.par, s:secs, d:TODAY, t:c.num===TODAY_NUM?1:0};
+    store.results[k]={m:c.moves, p:c.pz.par, s:secs, d:TODAY, t:c.num===TODAY_NUM?1:0, w:g.wear(c.st)};
     delete store.progress[k]; saveStore();
-    track("solve",{game:id, size:c.size, num:c.num, moves:c.moves, over:Math.max(0,c.moves-c.pz.par), time:timeBand(secs), day:c.num===TODAY_NUM?"same day":"archive"});
+    track("solve",{game:id, size:c.size, num:c.num, moves:c.moves, over:Math.max(0,c.moves-c.pz.par), time:timeBand(secs), wear:g.stage(c.pz,c.st), day:c.num===TODAY_NUM?"same day":"archive"});
   }
-  const delay=matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : g.winDelay(c.pz);
+  const delay=calm() ? 0 : g.winDelay(c.pz), clean=c.moves<=c.pz.par && g.stage(c.pz,c.st)===0;
   part(id,"sheet").classList.remove("still"); part(id,"stamp").style.setProperty("--sd", Math.max(0,delay-320)+"ms");
   refresh(id);
+  if(!calm()) setTimeout(()=>{ if(cur[id]!==c) return; restart(part(id,"wrap"),"thump"); buzz([14,50,26]); if(clean) confetti(id); }, Math.max(0,delay-170));
   setTimeout(()=>{ if(cur[id]!==c) return; c.shown=true; refresh(id); part(id,"result").scrollIntoView({behavior:"smooth", block:"nearest"}); }, delay+150);
 }
 
+// Starting over keeps the same sheet, wear and all. Playing a solved page again gets a fresh one.
 function resetPuzzle(id){
-  const g=GAMES[id], c=cur[id]; commitTime(id);
-  if(c.won){ c.replay=true; c.won=false; c.shown=false; } else if(c.moves>0) track("restart",{game:id, size:c.size, num:c.num});
-  c.st=g.fresh(c.pz); c.moves=0; c.secs=0;
-  if(!c.replay){ delete store.progress[keyOf(id,c.size,c.num)]; saveStore(); }
-  part(id,"sheet").classList.remove("still"); refresh(id);
+  const g=GAMES[id], c=cur[id], wrap=part(id,"wrap"), again=c.won; commitTime(id);
+  const apply=()=>{
+    const old=c.st; c.st=g.fresh(c.pz); g.norm(c.st);
+    if(again){ c.replay=true; c.won=false; c.shown=false; c.stage=null; }
+    else { g.carry(c.st, old); if(c.moves>0) track("restart",{game:id, size:c.size, num:c.num}); }
+    c.moves=0; c.secs=0; saveProgress(id);
+    part(id,"sheet").classList.remove("still"); refresh(id);
+  };
+  if(again && !calm()){ wrap.classList.add("toss"); setTimeout(()=>{ wrap.classList.remove("toss"); apply(); restart(wrap,"deal"); }, 270); }
+  else apply();
 }
 
+// A burst of hole-punch dots for a page solved at par on unmarked paper.
+function confetti(id){
+  const wrap=part(id,"wrap"), box=wrap.getBoundingClientRect(), s=part(id,"stamp").getBoundingClientRect(), layer=el("div","confetti");
+  const x0=s.left+s.width/2-box.left, y0=s.top+s.height/2-box.top, colors=["var(--green)","var(--red)","var(--ink)","var(--rule)"];
+  wrap.append(layer);
+  for(let i=0;i<28;i++){ const d=el("i"); d.style.background=colors[i%4]; d.style.left=x0+"px"; d.style.top=y0+"px"; layer.append(d);
+    const a=Math.random()*Math.PI*2, v=50+Math.random()*100, dx=Math.cos(a)*v, dy=Math.sin(a)*v-50;
+    d.animate([{transform:"translate(0,0) scale(.3)", opacity:1},{transform:"translate("+dx+"px,"+dy+"px) scale(1)", opacity:1, offset:.35},{transform:"translate("+(dx*1.25)+"px,"+(dy+150)+"px) scale(.85)", opacity:0}],
+      {duration:1300+Math.random()*600, easing:"cubic-bezier(.2,.7,.4,1)", fill:"forwards"}); }
+  setTimeout(()=>layer.remove(), 2200);
+}
+
+// Share opens the phone's share sheet where there is one. Anywhere else, or if that fails, it copies the result.
 function copyResult(id, btn){
-  const node=part(id,"share"), text=node.textContent, c=cur[id];
-  const done=()=>{ btn.textContent="Copied"; setTimeout(()=>btn.textContent="Copy result",1600); };
-  const fallback=()=>{ const r=document.createRange(); r.selectNodeContents(node); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent="Selected: copy it"; };
+  const node=part(id,"share"), text=shareLine(id), c=cur[id], label=btn.textContent;
+  const done=()=>{ btn.textContent="Copied"; setTimeout(()=>{ btn.textContent=label; },1600); };
+  const show=()=>{ node.hidden=false; const r=document.createRange(); r.selectNodeContents(node); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent="Selected below"; };
+  const copy=()=>{ try{ navigator.clipboard.writeText(text).then(done, show); }catch(_){ show(); } };
   track("share",{game:id, size:c.size, num:c.num});
-  try{ navigator.clipboard.writeText(text).then(done, fallback); }catch(_){ fallback(); }
+  if(navigator.share){ try{ navigator.share({text}).catch(e=>{ if(!e || e.name!=="AbortError") copy(); }); }catch(_){ copy(); } }
+  else copy();
 }
 
 // ---- the front page ----
@@ -618,15 +821,22 @@ function streakOf(id){
 }
 function renderHome(){
   $("#dateline").innerHTML=""; $("#dateline").append(document.createTextNode(longDate(dateOfNum(TODAY_NUM),true)), el("br"), document.createTextNode(numLabel(TODAY_NUM)));
-  $("#notice").hidden=!PREVIEW; if(PREVIEW) $("#notice").textContent="This is a preview with practice puzzles. The first numbered puzzles come out on "+longDate(new Date(utc(FIRST_DAY)))+".";
+  $("#notice").hidden=!PREVIEW; if(PREVIEW) $("#notice").textContent="Preview. Numbered puzzles start "+longDate(new Date(utc(FIRST_DAY)))+".";
   for(const id in GAMES){
     const g=GAMES[id], card=$('.card[data-game="'+id+'"]'), chips=$(".chips",card); chips.textContent="";
     g.sizes.forEach(s=>{ const r=store.results[keyOf(id,s[0],TODAY_NUM)], a=el("a","chip"+(r?" done":"")); a.href="#"+id; a.dataset.go=s[0];
-      a.append(el("b",null,s[1]+(r?" \u2713":"")), document.createTextNode(r ? plural(r.m,g.unit) : s[2])); chips.append(a); });
-    const st=streakOf(id); $(".streak",card).textContent=st.run>0 ? "Streak: "+plural(st.run,["day","days"]) : "";
-    const left=g.sizes.find(s=>!store.results[keyOf(id,s[0],TODAY_NUM)]);
-    const play=$(".play",card); play.textContent=left ? (g.sizes.some(s=>store.results[keyOf(id,s[0],TODAY_NUM)]) ? "Keep going" : "Play") : "All three solved"; play.dataset.go=left?left[0]:(cur[id]?cur[id].size:g.defaultSize);
+      a.append(document.createTextNode(s[1]+(r?" \u2713":"")), el("small",null, r ? plural(r.m,g.unit) : "par "+g.make(s[0],TODAY_NUM).par)); chips.append(a); });
+    const st=streakOf(id); $(".streak",card).textContent=st.run>0 ? st.run+"-day streak" : "";
+    const left=g.sizes.find(s=>!store.results[keyOf(id,s[0],TODAY_NUM)]), some=g.sizes.some(s=>store.results[keyOf(id,s[0],TODAY_NUM)]);
+    const play=$(".play",card); play.textContent=left ? (some ? "Keep going" : "Play") : "Solved"; play.dataset.go=left?left[0]:(cur[id]?cur[id].size:g.defaultSize);
   }
+}
+
+// A figure that counts up to its value.
+function roll(node,to,suffix){
+  suffix=suffix||""; if(calm() || !to){ node.textContent=to+suffix; return; }
+  const t0=performance.now(), step=now=>{ const k=Math.min(1,(now-t0)/520), e=1-Math.pow(1-k,3); node.textContent=Math.round(to*e)+suffix; if(k<1) requestAnimationFrame(step); };
+  node.textContent="0"+suffix; requestAnimationFrame(step);
 }
 
 // ---- your scores ----
@@ -637,15 +847,15 @@ function renderScores(){
     const st=streakOf(id), block=el("section","block"); block.append(el("h2",null,g.title)); root.append(block);
     if(!rows.length){ block.append(el("p","fine","No pages solved yet.")); continue; }
     any=true;
-    const tiles=el("div","tiles"); [[rows.length,"pages solved"],[st.run,"day streak"],[st.best,"longest streak"],[Math.round(100*rows.filter(r=>r.m<=r.p).length/rows.length)+"%","at par"]]
-      .forEach(([v,label])=>{ const t=el("div","tile"); t.append(el("b",null,String(v)), el("span",null,label)); tiles.append(t); }); block.append(tiles);
+    const tiles=el("div","tiles"); [[rows.length,"solved",""],[st.run,"day streak",""],[st.best,"best streak",""],[Math.round(100*rows.filter(r=>r.m<=r.p).length/rows.length),"at par","%"]]
+      .forEach(([v,label,suffix])=>{ const t=el("div","tile"), b=el("b"); roll(b,v,suffix); t.append(b, el("span",null,label)); tiles.append(t); }); block.append(tiles);
     block.append(el("p","cap",g.unit[1][0].toUpperCase()+g.unit[1].slice(1)+" against par"));
     const dist=[0,0,0,0,0]; rows.forEach(r=>dist[Math.min(4,Math.max(0,r.m-r.p))]++); const top=Math.max.apply(null,dist), bars=el("div","bars");
     ["Par","+1","+2","+3","+4 or more"].forEach((label,i)=>{ const bar=el("div","bar"+(i===0?" par":"")); bar.style.width=(dist[i]?Math.max(4,100*dist[i]/top):0)+"%"; if(!dist[i]) bar.style.visibility="hidden";
       bars.append(el("span",null,label), bar, el("span","num",String(dist[i]))); }); block.append(bars);
     const times=g.sizes.map(s=>{ const t=rows.filter(r=>r.size===s[0] && r.s>0).map(r=>r.s).sort((a,b)=>a-b); return t.length ? s[1]+" "+clock(t[Math.floor(t.length/2)]) : null; }).filter(Boolean);
     if(times.length){ block.append(el("p","cap","Typical time")); block.append(el("p","times",times.join(" \u00b7 "))); }
-    block.append(el("p","cap","The last four weeks"));
+    block.append(el("p","cap","Last four weeks"));
     const days=el("div","days"), first=Math.max(1,TODAY_NUM-27);
     "SMTWTFS".split("").forEach(ch=>{ const h=el("div","dow",ch); h.setAttribute("aria-hidden","true"); days.append(h); });
     for(let i=0;i<dateOfNum(first).getUTCDay();i++){ const pad=el("div","day"); pad.style.visibility="hidden"; days.append(pad); }
@@ -657,11 +867,14 @@ function renderScores(){
 }
 
 // ---- getting around ----
-const VIEWS=["home","fold","balance","scores"];
+const VIEWS=["home","fold","balance","scores"]; let lastView=null;
 function route(){
   let h=(location.hash||"").replace(/^#/,""); if(!VIEWS.includes(h)) h="home";
+  const i=VIEWS.indexOf(h), j=lastView==null ? i : VIEWS.indexOf(lastView); lastView=h;
   for(const id in GAMES) if(id!==h){ commitTime(id); saveProgress(id); }
+  $("#v-"+h).style.setProperty("--dx", (i===j ? 0 : i>j ? 18 : -18)+"px");   // the new section slides in from the side it sits on
   VIEWS.forEach(v=>{ $("#v-"+v).hidden=v!==h; });
+  $(".tabs").style.setProperty("--tab", i);
   $$(".tabs a").forEach(a=>{ if(a.getAttribute("href")==="#"+h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   if(GAMES[h]){ if(!cur[h]) openPuzzle(h, store.prefs["size:"+h]||GAMES[h].defaultSize, TODAY_NUM); else refresh(h); }
   if(h==="home") renderHome();
@@ -669,8 +882,31 @@ function route(){
 }
 function newDay(){ const d=easternDate(); if(d===TODAY) return; const was=PREVIEW; setDay(d); if(was!==PREVIEW){ location.reload(); return; } renderHome(); for(const id in cur) refresh(id); }
 
+// ---- light or dark: the page follows the device unless the reader flips the switch ----
+const THEME_KEY="ledger-puzzles-theme", darkDevice=()=>matchMedia("(prefers-color-scheme: dark)").matches;
+function themeNow(){ const t=document.documentElement.getAttribute("data-theme"); return t==="dark"||t==="light" ? t : (darkDevice()?"dark":"light"); }
+function paintTheme(){ $("#theme").setAttribute("aria-checked", String(themeNow()==="dark")); }
+function flipTheme(){
+  const want=themeNow()==="dark" ? "light" : "dark", root=document.documentElement, b=$("#theme");
+  const apply=()=>{
+    if(want===(darkDevice()?"dark":"light")){ root.removeAttribute("data-theme"); try{ localStorage.removeItem(THEME_KEY); }catch(_){} }
+    else { root.setAttribute("data-theme",want); try{ localStorage.setItem(THEME_KEY,want); }catch(_){} }
+    paintTheme();
+  };
+  if(calm() || !document.startViewTransition){ apply(); return; }
+  // the new theme spreads out from the switch
+  const r=b.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2, far=Math.hypot(Math.max(x,innerWidth-x), Math.max(y,innerHeight-y));
+  let ran=false;
+  try{
+    const vt=document.startViewTransition(()=>{ ran=true; apply(); });
+    vt.ready.then(()=>{ root.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+far+"px at "+x+"px "+y+"px)"]},{duration:560, easing:"cubic-bezier(.4,0,.2,1)", pseudoElement:"::view-transition-new(root)"}); }).catch(()=>{});
+  }catch(_){ if(!ran) apply(); }
+}
+
 function boot(){
   loadStore();
+  $("#theme").addEventListener("click", flipTheme); paintTheme();
+  try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme); }catch(_){}
   for(const id in GAMES) buildView(id);
   document.addEventListener("click", e=>{
     const go=e.target.closest("[data-go]"); if(!go) return;
