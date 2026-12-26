@@ -125,7 +125,8 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 .stamp::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:-62px -16px 0 0,-70px 9px 0 -.5px,66px -13px 0 -.5px,74px 12px 0 0,-20px 26px 0 -.5px,31px -27px 0 0;animation:specks .25s ease-out both;animation-delay:calc(var(--sd,0ms) + 230ms)}
 @keyframes specks{from{opacity:0;transform:scale(.3)}to{opacity:.75;transform:scale(1)}}
 .still .stamp::after{animation:none;opacity:.75}
-#v-balance .stamp{top:42%;left:50%;margin:-18px 0 0 -84px;font-size:21px;background:color-mix(in srgb,var(--leaf) 86%,transparent)}
+#v-balance .stamp{right:14px;bottom:22px;font-size:17px}
+#v-balance .sheet.won{padding-bottom:64px}
 .still .stamp{animation:none}
 
 /* The Fold */
@@ -188,7 +189,10 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 .grid .cell.red{color:var(--red)}
 .grid .cell .tag{position:absolute;top:2px;left:4px;font-size:clamp(9px,2.6vw,11px);font-weight:500;color:var(--muted);line-height:1.2}
 .grid .cell.last{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.grid .cell.posted{background:var(--posted);font-weight:700;cursor:default}
+.grid .cell.posted{background:var(--posted);font-weight:700;cursor:default;border-color:var(--muted);box-shadow:inset 0 0 0 1px var(--muted)}
+.grid .cell.posted::after{content:"";position:absolute;top:3px;right:3px;width:clamp(9px,2.8vw,12px);aspect-ratio:1;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 5V3.6a3 3 0 0 1 6 0V5h.6c.5 0 .9.4.9.9v4.2c0 .5-.4.9-.9.9H2.4a.9.9 0 0 1-.9-.9V5.900c0-.5.4-.9.9-.9H3Zm1.4 0h3.2V3.6a1.6 1.6 0 0 0-3.200 0V5Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 5V3.6a3 3 0 0 1 6 0V5h.6c.5 0 .9.4.9.9v4.2c0 .5-.4.9-.9.9H2.4a.9.9 0 0 1-.9-.9V5.900c0-.5.4-.9.9-.9H3Zm1.4 0h3.2V3.6a1.6 1.6 0 0 0-3.200 0V5Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.grid .cell.nope{animation:nope .34s ease}
+@keyframes nope{20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 .grid .cell.flipin{animation:flipin .32s var(--spring)}
 .grid .cell.flipin.late{animation-delay:.09s;animation-fill-mode:backwards}
 .grid .cell.flipin .amt{animation:wet 1s ease-out}
@@ -198,6 +202,8 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 .hole{aspect-ratio:1;min-width:0;border-radius:3px;background:repeating-linear-gradient(45deg,transparent 0 5px,var(--rule) 5px 6px)}
 .bal{aspect-ratio:1;min-width:0;display:grid;place-items:center;font-size:clamp(12px,3.6vw,15px);font-weight:500;color:var(--muted);border-left:2px solid var(--ink);transition:color .2s}
 .bal.col{border-left:0;border-top:2px solid var(--ink)}
+.bal.neg{color:var(--red)}
+.bal.pos{color:var(--ink)}
 .bal.zero{color:var(--green);font-weight:700}
 .bal.corner{position:relative;border:0;border-top:4px double var(--ink)}
 .bal.corner::after{content:"";position:absolute;inset:16% 8% 6% 14%;background:var(--ink);opacity:0;border-radius:46% 54% 60% 40%/55% 42% 58% 45%;transform:scale(.2);transition:transform .6s cubic-bezier(.2,1.6,.4,1),opacity .4s ease;box-shadow:-9px -7px 0 -5px var(--ink),7px -11px 0 -6px var(--ink)}
@@ -297,7 +303,7 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
   <article class="card" data-game="balance">
     <div class="top"><h2>Balance the Ledger</h2>
       <div class="glyph inks" aria-hidden="true"><i><span class="k">7</span><span class="r">(7)</span></i><i><span class="k">7</span><span class="r">(7)</span></i></div></div>
-    <p>Trade black ink for red until every row and column is zero.</p>
+    <p>Tap an amount and its pair trades inks. Bring every row and column to zero.</p>
     <div class="chips"></div>
     <div class="row"><p class="streak"></p><a class="btn solid play" href="#balance">Play</a></div>
   </article>
@@ -671,9 +677,9 @@ function generate(n, num){
 const TAGS="abcdefghijklmnopqrstuvwxyz", SVGNS="http://www.w3.org/2000/svg";
 const Balance={
   id:"balance", title:"Balance the Ledger", kind:"Number puzzle", stamp:"Balanced", sheetLabel:"Ledger page", resetLabel:"Start over", unit:["move","moves"], defaultSize:"5",
-  blurb:"Every amount is entered twice, in black ink and in red. Trade inks until every row and column comes to zero.",
+  blurb:"Every amount is entered twice, in black ink and in red. Tap one and its pair trades inks. Bring every row and column to zero.",
   sizes:[["4","Easy","4 by 4"],["5","Standard","5 by 5"],["6","Hard","6 by 6"]],
-  rules:"<p>Each amount is entered twice, in black and in red. The small letter marks the pair. Tap one and the pair trades inks.</p><p>Black adds, red subtracts. Bring every row and column to zero.</p><p>Shaded entries are fixed. Par leaves room for a wrong trade, and extra trades leave ink.</p>",
+  rules:"<p>Each amount is entered twice, in black and in red. The small letter marks the pair. Tap one and the pair trades inks.</p><p>Black adds, red subtracts. Bring every row and column to zero.</p><p>A pair with a lock is fixed, and a good place to start. Par leaves room for a wrong trade, and extra trades leave ink.</p>",
   demo:'<div class="glyph inks"><i><span class="k">7</span><span class="r">(7)</span></i><i><span class="k">7</span><span class="r">(7)</span></i></div>',
   noun:"books", verb:"are", cond:["clean","spotted","smudged","ink-stained","drenched in ink"],
   cache:new Map(),
@@ -707,7 +713,7 @@ const Balance={
   isWon(pz,st){ const t=this.nets(pz,st); return t.rows.every(v=>v===0) && t.cols.every(v=>v===0); },
   extra(){ return ""; },
   winDelay(pz){ return pz.n*2*60+520; },
-  show(v){ return v===0 ? "0" : (v>0 ? "+"+v : "\u2212"+(-v)); },
+  show(v){ return v<0 ? "("+(-v)+")" : String(v); },   // the cells' own notation: red in parentheses takes away
   mount(board,pz){
     const n=pz.n; board.className="grid num intro"; board.removeAttribute("style"); board.dataset.n=n;
     board.style.gridTemplateColumns="repeat("+n+",minmax(0,1fr)) minmax(0,.9fr)"; board.textContent="";
@@ -728,13 +734,14 @@ const Balance={
     const n=pz.n, t=this.nets(pz,st);
     $$("[data-i]",board).forEach(b=>{ const i=+b.dataset.i, red=st.g[i]===-1, posted=pz.fixed[i], v=pz.val[i], m=pz.mate[i];
       b.classList.toggle("red",red); b.classList.toggle("posted",posted); b.classList.toggle("last", pz.entry[i]===st.last && !won);
-      $(".amt",b).textContent=red?"("+v+")":String(v); b.disabled=posted||won;
-      b.setAttribute("aria-label","Row "+(Math.floor(i/n)+1)+", column "+(i%n+1)+": "+v+", "+(red?"red ink":"black ink")+", entry "+TAGS[pz.entry[i]]+", partner in row "+(Math.floor(m/n)+1)+", column "+(m%n+1)+(posted?", posted":"")); });
+      $(".amt",b).textContent=red?"("+v+")":String(v); b.disabled=won; if(posted) b.setAttribute("aria-disabled","true");
+      b.setAttribute("aria-label","Row "+(Math.floor(i/n)+1)+", column "+(i%n+1)+": "+v+", "+(red?"red ink":"black ink")+", entry "+TAGS[pz.entry[i]]+", partner in row "+(Math.floor(m/n)+1)+", column "+(m%n+1)+(posted?", locked":"")); });
     const set=(d,v,what)=>{   // a changed total rolls to its new figure
       const span=d.firstChild, old=d.dataset.v; d.dataset.v=v; d.classList.toggle("zero",v===0); d.setAttribute("aria-label",what+" comes to "+v);
-      if(old===undefined || +old===v || calm()){ span.textContent=this.show(v); return; }
+      const put=x=>{ span.textContent=this.show(x); d.classList.toggle("neg",x<0); d.classList.toggle("pos",x>0); };
+      if(old===undefined || +old===v || calm()){ put(v); return; }
       restart(d,"bump"); cancelAnimationFrame(d._raf);
-      const from=+old, t0=performance.now(), step=now=>{ const k=Math.min(1,(now-t0)/260), e=1-Math.pow(1-k,3); span.textContent=this.show(Math.round(from+(v-from)*e)); if(k<1) d._raf=requestAnimationFrame(step); };
+      const from=+old, t0=performance.now(), step=now=>{ const k=Math.min(1,(now-t0)/260), e=1-Math.pow(1-k,3); put(Math.round(from+(v-from)*e)); if(k<1) d._raf=requestAnimationFrame(step); };
       d._raf=requestAnimationFrame(step); };
     $$("[data-row]",board).forEach(d=>set(d,t.rows[+d.dataset.row],"Row "+(+d.dataset.row+1)));
     $$("[data-col]",board).forEach(d=>set(d,t.cols[+d.dataset.col],"Column "+(+d.dataset.col+1)));
@@ -747,8 +754,8 @@ const Balance={
   },
   tap(board,pz,st,target){
     const b=target.closest("[data-i]"); if(!b) return null;
-    const i=+b.dataset.i; if(pz.fixed[i]) return null;
-    const m=pz.mate[i], other=$('[data-i="'+m+'"]',board);
+    const i=+b.dataset.i, m=pz.mate[i], other=$('[data-i="'+m+'"]',board);
+    if(pz.fixed[i]){ restart(b,"nope"); if(other) restart(other,"nope"); return null; }   // a locked pair shakes its head
     st.g[i]=-st.g[i]; st.g[m]=-st.g[m]; st.last=pz.entry[i]; st.h=(st.h|0)+1;
     st.t.push(st.g[i]===pz.sol[i] ? 1 : 0); if(st.t.length>60) st.t.shift();
     if(st.h>pz.min && st.b.length<30){   // a trade past par drops ink by the entry that was tapped, in the ink it turned
@@ -784,7 +791,7 @@ function buildView(id){
     +'<div class="paperwrap" data-el="wrap"><div class="pshadow" data-el="shadow"></div><section class="sheet" data-el="sheet" aria-label="'+g.sheetLabel+'"><div class="wearlayer" data-el="wear" aria-hidden="true"></div><div data-el="board"></div><p class="cond" data-el="cond"></p><div class="stamp" data-el="stamp" hidden>'+g.stamp+'</div></section></div>'
     +'<p class="meter"><span data-el="status" role="status" aria-live="polite"></span><span data-el="count"></span></p>'
     +'<div class="actions"><button class="btn" type="button" data-act="reset">'+g.resetLabel+'</button><span class="pager"><button class="btn" type="button" data-act="prev" aria-label="The day before">\u2039</button><button class="btn" type="button" data-act="next" aria-label="The day after">\u203a</button></span></div>'
-    +'<section class="result" data-el="result" hidden><h3 data-el="head"></h3><div class="pills" data-el="pills"></div><p class="trail" data-el="trail"></p><p class="fine key">Green is under par, yellow is par, red is over. The mark beside it is the paper or the books.</p><ul class="pairs" data-el="list"></ul><p class="fine" data-el="note"></p><div class="town" data-el="town" hidden></div><div class="onward" data-el="onward"></div><p class="sharetext" data-el="share" hidden></p><p class="more" data-el="more"></p></section>';
+    +'<section class="result" data-el="result" hidden><h3 data-el="head"></h3><div class="pills" data-el="pills"></div><p class="fine best" data-el="best"></p><p class="trail" data-el="trail"></p><p class="fine key">Green is under par, yellow is par, red is over. The mark beside it is the paper or the books.</p><ul class="pairs" data-el="list"></ul><p class="fine" data-el="note"></p><div class="town" data-el="town" hidden></div><div class="onward" data-el="onward"></div><p class="sharetext" data-el="share" hidden></p><p class="more" data-el="more"></p></section>';
   part(id,"board").addEventListener("click", e=>{
     const c=cur[id]; if(!c || c.won) return;
     const move=g.tap(part(id,"board"), c.pz, c.st, e.target); if(!move) return;
@@ -873,6 +880,7 @@ function fillResult(id){
   const pills=part(id,"pills"); pills.textContent="";
   const pill=(text,good)=>{ const s=el("span","pill"+(good?" good":""),text); s.style.setProperty("--n",pills.children.length); pills.append(s); };
   pill(plural(c.moves,g.unit)); pill(verdict(c.moves,par), c.moves<=par); if(c.secs>=1) pill(clock(c.secs)); pill(g.badge[stage]+" "+g.noun+" "+g.cond[stage], stage===0);
+  part(id,"best").textContent=c.moves<=c.pz.min ? "That is the fewest possible." : "The fewest possible is "+plural(c.pz.min,g.unit)+".";
   part(id,"trail").textContent=dayCard(c.num).split("\n").slice(1,-1).join("\n");
   part(id,"trail").setAttribute("aria-label","The results for this number so far, easy to hard for each game");
   const ul=part(id,"list"); ul.textContent="";
