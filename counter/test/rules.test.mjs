@@ -42,6 +42,10 @@ test("what counts as a solve", () => {
   const day3 = at("2027-01-09T10:00:00-05:00"), ok = { p: "no-003", g: "fold", s: "easy", m: 2 };
   assert.deepEqual(cleanSolve(ok, day3), ok);
   assert.deepEqual(cleanSolve({ p: "no-002", g: "balance", s: "6", m: 72 }, day3), { p: "no-002", g: "balance", s: "6", m: 72 });
+  assert.deepEqual(cleanSolve({ p: "no-003", g: "column", s: "hard", m: 11 }, day3), { p: "no-003", g: "column", s: "hard", m: 11 });
+  assert.deepEqual(cleanSolve({ p: "no-001", g: "hogwash", s: "standard", m: 1 }, day3), { p: "no-001", g: "hogwash", s: "standard", m: 1 });   // a weekly case, sent under the day its week began
+  assert.equal(cleanSolve({ p: "no-003", g: "column", s: "5", m: 3 }, day3), null);
+  assert.equal(cleanSolve({ p: "no-003", g: "hogwash", s: "easy", m: 0 }, day3), null);
   assert.equal(cleanSolve({ ...ok, m: 5000 }, day3).m, MAX_MOVES);
   for (const bad of [null, [], "x", {}, { ...ok, p: "no-004" }, { ...ok, g: "chess" }, { ...ok, g: "__proto__" }, { ...ok, g: "constructor" },
     { ...ok, s: "6" }, { ...ok, s: 4 }, { ...ok, m: 0 }, { ...ok, m: -1 }, { ...ok, m: 2.5 }, { ...ok, m: "2" }, { ...ok, m: 1e9 }, { ...ok, m: NaN }])
@@ -50,6 +54,7 @@ test("what counts as a solve", () => {
 
 test("the shape the page reads", () => {
   const out = shape("no-003", [{ game: "fold", size: "easy", moves: 2, n: 9 }, { game: "fold", size: "easy", moves: 3, n: 4 }, { game: "balance", size: "6", moves: 40, n: 1 }, { game: "other", size: "x", moves: 1, n: 1 }]);
-  assert.deepEqual(out, { p: "no-003", totals: { "fold/easy": { "2": 9, "3": 4 }, "fold/standard": {}, "fold/hard": {}, "balance/4": {}, "balance/5": {}, "balance/6": { "40": 1 } } });
-  assert.deepEqual(Object.keys(shape("preview", []).totals).length, 6);
+  assert.deepEqual(out, { p: "no-003", totals: { "fold/easy": { "2": 9, "3": 4 }, "fold/standard": {}, "fold/hard": {}, "balance/4": {}, "balance/5": {}, "balance/6": { "40": 1 },
+    "column/easy": {}, "column/standard": {}, "column/hard": {}, "hogwash/easy": {}, "hogwash/standard": {}, "hogwash/hard": {} } });
+  assert.deepEqual(Object.keys(shape("preview", []).totals).length, 12);
 });

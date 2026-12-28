@@ -3,7 +3,8 @@
 
 export const SITE = "https://puzzles.hollistonledger.com";
 export const FIRST_DAY = "2027-01-07";                 // the day of No. 1, Eastern time
-export const SIZES = { fold: ["easy", "standard", "hard"], balance: ["4", "5", "6"] };
+// Hogwash is weekly: the page sends its solves under the number of the day the week began, and its "moves" are filings.
+export const SIZES = { fold: ["easy", "standard", "hard"], balance: ["4", "5", "6"], column: ["easy", "standard", "hard"], hogwash: ["easy", "standard", "hard"] };
 export const MAX_MOVES = 200;                           // a longer game is counted as 200
 const GRACE = 10 * 60 * 1000;                           // ten minutes, for a device whose clock runs fast or slow
 

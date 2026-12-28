@@ -28,7 +28,8 @@ test("a numbered day: solves are counted, junk is refused, counts survive a rest
   let s = await start("2027-01-09T15:00:00Z", dir);
   try {
     const up = await fetch(s.base + "/"); assert.equal(up.status, 200); assert.match(await up.text(), /ok/);
-    assert.deepEqual(await totals(s.base, "no-003"), { "fold/easy": {}, "fold/standard": {}, "fold/hard": {}, "balance/4": {}, "balance/5": {}, "balance/6": {} });
+    assert.deepEqual(await totals(s.base, "no-003"), { "fold/easy": {}, "fold/standard": {}, "fold/hard": {}, "balance/4": {}, "balance/5": {}, "balance/6": {},
+      "column/easy": {}, "column/standard": {}, "column/hard": {}, "hogwash/easy": {}, "hogwash/standard": {}, "hogwash/hard": {} });
 
     const first = await solve(s.base, { p: "no-003", g: "fold", s: "easy", m: 2 });
     assert.equal(first.status, 200);

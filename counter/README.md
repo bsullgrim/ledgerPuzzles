@@ -6,7 +6,7 @@ It does two things: takes in a solve, and hands back a puzzle's totals.
 
 ## What it keeps
 
-One line per puzzle, game, size and number of moves, with a count. For example: No. 12, The Fold, easy, 3 folds: 14.
+One line per puzzle, game, size and number of moves, with a count. For example: No. 12, The Fold, easy, 3 folds: 14. Hogwash is weekly, so its solves are kept under the number of the day its week began, and its "moves" are filings.
 
 It keeps no names, no reader or device identifiers, no network addresses and no logs of its own.
 
