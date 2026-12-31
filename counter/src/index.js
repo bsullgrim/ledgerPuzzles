@@ -1,14 +1,17 @@
 // The Holliston Ledger's puzzle counter.
 //
-// It does two things: takes in a solve, and hands back a puzzle's totals.
-// It keeps counts only: one line per puzzle, game, size and number of moves. No names, no reader
+// It does three things: takes in a start, takes in a solve, and hands back a puzzle's totals.
+// It keeps counts only: one line per puzzle, game, size and number of moves, and one line per puzzle, game and
+// size for how many readers began the page and how many of those finished it. No names, no reader
 // identifiers, no network addresses, no logs of its own.
 //
 //   GET  /            "ok", to see that it is up
 //   GET  /totals?p=   the totals for one puzzle ("preview" or "no-012")
-//   POST /solve       one solve: {"p":"no-012","g":"fold","s":"easy","m":3}; answers with the new totals
+//   POST /start       one start, a reader's first move on a page: {"p":"no-012","g":"fold","s":"easy"}
+//   POST /solve       one solve: {"p":"no-012","g":"fold","s":"easy","m":3,"b":1}; answers with the new totals.
+//                     "b":1 says the page sent this reader's start too, so the solve also counts as a finish.
 import { DurableObject } from "cloudflare:workers";
-import { SITE, cleanSolve, puzzleOk, shape } from "./rules.js";
+import { SITE, cleanSolve, cleanStart, puzzleOk, shape } from "./rules.js";
 
 const HOLD = 20 * 1000;               // how long one running copy of the service reuses a puzzle's totals
 const held = new Map();               // puzzle -> { at, body }
@@ -20,15 +23,28 @@ export class Tally extends DurableObject {
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS solves (puzzle TEXT NOT NULL, game TEXT NOT NULL, size TEXT NOT NULL, " +
       "moves INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (puzzle, game, size, moves))");
+    // n: readers who began the page. done: how many of those solved it.
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS starts (puzzle TEXT NOT NULL, game TEXT NOT NULL, size TEXT NOT NULL, " +
+      "n INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (puzzle, game, size))");
   }
-  add(p, g, s, m) {
+  begin(p, g, s) {
+    this.ctx.storage.sql.exec(
+      "INSERT INTO starts (puzzle, game, size, n, done) VALUES (?, ?, ?, 1, 0) " +
+      "ON CONFLICT (puzzle, game, size) DO UPDATE SET n = n + 1", p, g, s);
+  }
+  add(p, g, s, m, began) {
     this.ctx.storage.sql.exec(
       "INSERT INTO solves (puzzle, game, size, moves, n) VALUES (?, ?, ?, ?, 1) " +
       "ON CONFLICT (puzzle, game, size, moves) DO UPDATE SET n = n + 1", p, g, s, m);
+    if (began) this.ctx.storage.sql.exec(
+      "INSERT INTO starts (puzzle, game, size, n, done) VALUES (?, ?, ?, 0, 1) " +
+      "ON CONFLICT (puzzle, game, size) DO UPDATE SET done = done + 1", p, g, s);
     return this.totals(p);
   }
   totals(p) {
-    return this.ctx.storage.sql.exec("SELECT game, size, moves, n FROM solves WHERE puzzle = ? ORDER BY game, size, moves", p).toArray();
+    return { solves: this.ctx.storage.sql.exec("SELECT game, size, moves, n FROM solves WHERE puzzle = ? ORDER BY game, size, moves", p).toArray(),
+      starts: this.ctx.storage.sql.exec("SELECT game, size, n, done FROM starts WHERE puzzle = ? ORDER BY game, size", p).toArray() };
   }
 }
 
@@ -56,23 +72,25 @@ export default {
         if (!puzzleOk(p, now)) return send(400, { error: "no such puzzle" });
         const hit = held.get(p);
         let body = hit && Date.now() - hit.at < HOLD ? hit.body : null;
-        if (!body) { body = shape(p, await tally(env).totals(p)); held.set(p, { at: Date.now(), body }); }
+        if (!body) { const t = await tally(env).totals(p); body = shape(p, t.solves, t.starts); held.set(p, { at: Date.now(), body }); }
         return send(200, body, { "Cache-Control": "public, max-age=20" });
       }
 
-      if (url.pathname === "/solve" && request.method === "POST") {
+      const start = url.pathname === "/start", solve = url.pathname === "/solve";
+      if ((start || solve) && request.method === "POST") {
         if (origin !== SITE) return send(403, { error: "not from the puzzle page" });
         if (Number(request.headers.get("Content-Length")) > 1000) return send(400, { error: "too long" });
         const text = await request.text();
         if (text.length > 200) return send(400, { error: "too long" });
         let body = null; try { body = JSON.parse(text); } catch (_) {}
-        const v = cleanSolve(body, now);
-        if (!v) return send(400, { error: "not a solve" });
+        const v = start ? cleanStart(body, now) : cleanSolve(body, now);
+        if (!v) return send(400, { error: start ? "not a start" : "not a solve" });
         if (env.LIMITER) {                                   // Cloudflare's own rate limit, if one is attached
           const { success } = await env.LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
           if (!success) return send(429, { error: "slow down" });
         }
-        const out = shape(v.p, await tally(env).add(v.p, v.g, v.s, v.m));
+        if (start) { await tally(env).begin(v.p, v.g, v.s); held.delete(v.p); return send(204, null); }
+        const t = await tally(env).add(v.p, v.g, v.s, v.m, v.b), out = shape(v.p, t.solves, t.starts);
         held.set(v.p, { at: Date.now(), body: out });
         return send(200, out);
       }

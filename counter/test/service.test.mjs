@@ -21,7 +21,9 @@ async function start(when, dir) {
   throw new Error("the service did not start");
 }
 const solve = (base, body, origin = SITE) => fetch(base + "/solve", { method: "POST", headers: origin ? { Origin: origin, "Content-Type": "text/plain" } : {}, body: typeof body === "string" ? body : JSON.stringify(body) });
-const totals = async (base, p) => (await (await fetch(base + "/totals?p=" + p, { headers: { Origin: SITE } })).json()).totals;
+const begin = (base, body, origin = SITE) => fetch(base + "/start", { method: "POST", headers: origin ? { Origin: origin, "Content-Type": "text/plain" } : {}, body: typeof body === "string" ? body : JSON.stringify(body) });
+const whole = async (base, p) => (await fetch(base + "/totals?p=" + p, { headers: { Origin: SITE } })).json();
+const totals = async (base, p) => (await whole(base, p)).totals;
 
 test("a numbered day: solves are counted, junk is refused, counts survive a restart", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ctr-"));
@@ -72,9 +74,42 @@ test("a numbered day: solves are counted, junk is refused, counts survive a rest
     const pre = await fetch(s.base + "/solve", { method: "OPTIONS", headers: { Origin: SITE, "Access-Control-Request-Method": "POST" } });
     assert.equal(pre.status, 204); assert.equal(pre.headers.get("access-control-allow-origin"), SITE);
 
+    // starts and finishes. So far nothing above sent a start, or said its start was counted: all of it reads as solves only.
+    let w = await whole(s.base, "no-003");
+    assert.equal(w.started["fold/easy"], 0); assert.equal(w.finished["fold/easy"], 0); assert.equal(Object.keys(w.started).length, 12); assert.equal(Object.keys(w.finished).length, 12);
+    // five readers begin The Fold's hard page and three of them solve it; one solve comes from an older copy of the page, with no start behind it
+    const begun = await Promise.all(Array.from({ length: 5 }, () => begin(s.base, { p: "no-003", g: "fold", s: "hard" })));
+    assert.ok(begun.every(r => r.status === 204));
+    assert.equal(begun[0].headers.get("access-control-allow-origin"), SITE);
+    for (const m of [3, 3, 6]) assert.equal((await solve(s.base, { p: "no-003", g: "fold", s: "hard", m, b: 1 })).status, 200);
+    const old = await (await solve(s.base, { p: "no-003", g: "fold", s: "hard", m: 4 })).json();
+    assert.deepEqual(old.totals["fold/hard"], { "3": 2, "4": 1, "6": 1 });           // four solves in all
+    assert.equal(old.started["fold/hard"], 5); assert.equal(old.finished["fold/hard"], 3);   // three of five who began it finished
+    w = await whole(s.base, "no-003");
+    assert.equal(w.started["fold/hard"], 5); assert.equal(w.finished["fold/hard"], 3); assert.equal(w.started["fold/easy"], 0);
+    assert.equal((await whole(s.base, "no-002")).started["fold/hard"], 0);           // one puzzle's starts stay out of another's
+    // a solve can reach the counter before its start does: both are still counted
+    assert.equal((await solve(s.base, { p: "no-003", g: "column", s: "easy", m: 6, b: 1 })).status, 200);
+    assert.equal((await begin(s.base, { p: "no-003", g: "column", s: "easy" })).status, 204);
+    w = await whole(s.base, "no-003"); assert.equal(w.started["column/easy"], 1); assert.equal(w.finished["column/easy"], 1);
+    // refused starts change nothing
+    for (const [what, r, want] of [
+      ["a start from another site", await begin(s.base, { p: "no-003", g: "fold", s: "hard" }, "https://example.com"), 403],
+      ["a start from no site at all", await begin(s.base, { p: "no-003", g: "fold", s: "hard" }, null), 403],
+      ["a start on a puzzle not out yet", await begin(s.base, { p: "no-004", g: "fold", s: "hard" }), 400],
+      ["a start on a game that doesn't exist", await begin(s.base, { p: "no-003", g: "chess", s: "hard" }), 400],
+      ["a start on a size from the other game", await begin(s.base, { p: "no-003", g: "fold", s: "6" }), 400],
+      ["a start that is not JSON", await begin(s.base, "hello"), 400],
+      ["a start that is far too long", await begin(s.base, JSON.stringify({ p: "no-003", g: "fold", s: "hard", x: "y".repeat(500) })), 400],
+      ["a solve whose start flag is not 1", await solve(s.base, { p: "no-003", g: "fold", s: "hard", m: 3, b: 7 }), 400],
+      ["reading the starts path", await fetch(s.base + "/start", { headers: { Origin: SITE } }), 404],
+    ]) assert.equal(r.status, want, what);
+    w = await whole(s.base, "no-003"); assert.equal(w.started["fold/hard"], 5); assert.equal(w.finished["fold/hard"], 3);
+
     s.stop(); await new Promise(r => setTimeout(r, 1500));
     s = await start("2027-01-10T15:00:00Z", dir);                                   // the next day, same storage
     assert.deepEqual((await totals(s.base, "no-003"))["fold/easy"], { "2": 18, "3": 17, "4": 16 });
+    w = await whole(s.base, "no-003"); assert.equal(w.started["fold/hard"], 5); assert.equal(w.finished["fold/hard"], 3);   // starts survive a restart too
     assert.equal((await solve(s.base, { p: "no-004", g: "fold", s: "easy", m: 3 })).status, 200);   // now it is out
   } finally { s.stop(); rmSync(dir, { recursive: true, force: true }); }
 });
@@ -85,6 +120,11 @@ test("before the launch: only the preview exists", async () => {
   try {
     assert.equal((await solve(s.base, { p: "preview", g: "balance", s: "5", m: 9 })).status, 200);
     assert.deepEqual((await totals(s.base, "preview"))["balance/5"], { "9": 1 });
+    // the preview's starts: two begin, one of them finishes. The solve above, from before starts were counted, is not a finish.
+    assert.equal((await begin(s.base, { p: "preview", g: "balance", s: "5" })).status, 204); assert.equal((await begin(s.base, { p: "preview", g: "balance", s: "5" })).status, 204);
+    assert.equal((await solve(s.base, { p: "preview", g: "balance", s: "5", m: 7, b: 1 })).status, 200);
+    const w = await whole(s.base, "preview"); assert.deepEqual(w.totals["balance/5"], { "7": 1, "9": 1 }); assert.equal(w.started["balance/5"], 2); assert.equal(w.finished["balance/5"], 1);
+    assert.equal((await begin(s.base, { p: "no-001", g: "fold", s: "easy" })).status, 400);
     assert.equal((await solve(s.base, { p: "no-001", g: "fold", s: "easy", m: 2 })).status, 400);
     assert.equal((await fetch(s.base + "/totals?p=no-001")).status, 400);
   } finally { s.stop(); rmSync(dir, { recursive: true, force: true }); }

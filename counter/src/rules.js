@@ -29,20 +29,41 @@ export function puzzleOk(p, ms) {
   return String(n).padStart(3, "0") === m[1] && n >= 1 && n <= numberAt(ms + GRACE);
 }
 
-// Check one solve as the page sends it. Returns the clean values, or null if anything is off.
-export function cleanSolve(body, ms) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const { p, g, s, m } = body;
-  if (!puzzleOk(p, ms)) return null;
-  if (!Object.prototype.hasOwnProperty.call(SIZES, g) || !SIZES[g].includes(s)) return null;
-  if (!Number.isInteger(m) || m < 1 || m > 100000) return null;
-  return { p, g, s, m: Math.min(m, MAX_MOVES) };
+// Is this a page that exists: a puzzle out by now, a game, and one of that game's sizes?
+function pageOk(p, g, s, ms) {
+  return puzzleOk(p, ms) && Object.prototype.hasOwnProperty.call(SIZES, g) && SIZES[g].includes(s);
 }
 
-// Rows from storage -> what the page reads: { "fold/easy": { "2": 9, "3": 4 }, ... } with every size present.
-export function shape(p, rows) {
-  const totals = {};
-  for (const g of Object.keys(SIZES)) for (const s of SIZES[g]) totals[g + "/" + s] = {};
-  for (const r of rows || []) { const k = r.game + "/" + r.size; if (totals[k]) totals[k][String(r.moves)] = Number(r.n); }
-  return { p, totals };
+// Check one solve as the page sends it. Returns the clean values, or null if anything is off.
+// b: 1 says this reader's start on the page was counted too (see cleanStart), so the solve also counts as a finish.
+// A solve with no b is one whose start was never counted: it began before starts were counted, or came from an older copy of the page.
+export function cleanSolve(body, ms) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const { p, g, s, m, b } = body;
+  if (!pageOk(p, g, s, ms)) return null;
+  if (!Number.isInteger(m) || m < 1 || m > 100000) return null;
+  if (b !== undefined && b !== 1) return null;
+  return { p, g, s, m: Math.min(m, MAX_MOVES), b: b === 1 };
+}
+
+// Check one start as the page sends it: a reader's first move on a page. Returns the clean values, or null.
+export function cleanStart(body, ms) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const { p, g, s } = body;
+  if (!pageOk(p, g, s, ms)) return null;
+  return { p, g, s };
+}
+
+// Rows from storage -> what the page reads, with every size present:
+//   totals:   { "fold/easy": { "2": 9, "3": 4 }, ... }   solves, by number of moves
+//   started:  { "fold/easy": 14, ... }                   readers who made a first move on the page
+//   finished: { "fold/easy": 11, ... }                   how many of those went on to solve it
+// finished over started is the share who finish a page they began. For a puzzle that came out after starts were
+// first counted, finished is the same number as the solves in totals.
+export function shape(p, rows, begun) {
+  const totals = {}, started = {}, finished = {}, has = k => Object.prototype.hasOwnProperty.call(totals, k);
+  for (const g of Object.keys(SIZES)) for (const s of SIZES[g]) { const k = g + "/" + s; totals[k] = {}; started[k] = 0; finished[k] = 0; }
+  for (const r of rows || []) { const k = r.game + "/" + r.size; if (has(k)) totals[k][String(r.moves)] = Number(r.n); }
+  for (const r of begun || []) { const k = r.game + "/" + r.size; if (has(k)) { started[k] = Number(r.n); finished[k] = Number(r.done); } }
+  return { p, totals, started, finished };
 }

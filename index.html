@@ -695,7 +695,7 @@ const LIVE=location.hostname===SITE;
 const pageName=(id,size,num)=>[id, size, PREVIEW?"preview":"no-"+String(num).padStart(3,"0")].join("/");
 
 // ---- the Ledger's own counter ----
-// A small service of the Ledger's own that takes in a solve and hands back a puzzle's totals (see counter/ in
+// A small service of the Ledger's own that takes in a start and a solve and hands back a puzzle's totals (see counter/ in
 // the repo). It keeps counts only. If this address is ever emptied the page works without it: everyone's
 // results then come from the counting service above, a day behind.
 const COUNTER="https://ledger-puzzles-counter.grimsley-ben.workers.dev";
@@ -705,11 +705,20 @@ const countCache=new Map(), countFlying=new Map(); let countBusy=Promise.resolve
 // Give up on the counter after eight seconds, so a stalled request never holds anything else up.
 const countWait=()=>typeof AbortSignal!=="undefined" && AbortSignal.timeout ? {signal:AbortSignal.timeout(8000)} : {};
 function countKeep(j){ if(j && j.totals && typeof j.p==="string"){ countCache.set(j.p,{at:Date.now(), totals:j.totals}); return j.totals; } return null; }
+// One start: a reader's first move on a page. Set beside the solves, it gives the share of readers who finish a page they began,
+// which says more about how hard a page is than the moves of those who got through it (Ben, December 30, 2026).
+// Nothing is read back, and nothing waits on it.
+function countStart(id,size,num){
+  if(!counted()) return;
+  try{ fetch(COUNTER+"/start",Object.assign({method:"POST", headers:{"Content-Type":"text/plain"}, keepalive:true, body:JSON.stringify({p:puzzleName(num), g:id, s:size})}, countWait())).catch(()=>null); }catch(_){}
+}
 // One solve. The answer carries the puzzle's new totals, this solve included.
-function countSend(id,size,num,moves){
+// began: this reader's start on the page was counted too, so the counter can count the solve as a finish. A page begun before
+// starts were counted is sent without it, and stays out of the share who finish.
+function countSend(id,size,num,moves,began){
   if(!counted()) return;
   try{
-    countBusy=fetch(COUNTER+"/solve",Object.assign({method:"POST", headers:{"Content-Type":"text/plain"}, keepalive:true, body:JSON.stringify({p:puzzleName(num), g:id, s:size, m:moves})}, countWait()))
+    countBusy=fetch(COUNTER+"/solve",Object.assign({method:"POST", headers:{"Content-Type":"text/plain"}, keepalive:true, body:JSON.stringify(Object.assign({p:puzzleName(num), g:id, s:size, m:moves}, began?{b:1}:null))}, countWait()))
       .then(r=>r.ok ? r.json() : null).then(countKeep).catch(()=>null);
   }catch(_){}
 }
@@ -1403,7 +1412,7 @@ function buildView(id){
     const move=g.tap(part(id,"board"), c.pz, c.st, e.target); if(!move) return;
     if(!move.free) c.moves++;
     if(c.t0==null) c.t0=Date.now(); buzz(6);
-    if(!c.started){ c.started=true; if(!c.replay) track("start", Object.assign({game:id, size:c.size, num:c.num}, move)); }
+    if(!c.started){ c.started=true; if(!c.replay){ c.begun=true; track("start", Object.assign({game:id, size:c.size, num:c.num}, move)); countStart(id,c.size,c.num); } }
     if(g.isWon(c.pz,c.st)) win(id); else { saveProgress(id); refresh(id); }
   });
   v.addEventListener("click", e=>{
@@ -1420,7 +1429,8 @@ function buildView(id){
 function showHelp(id,on){ part(id,"rules").hidden=!on; $('#v-'+id+' [data-act="help"]').setAttribute("aria-expanded", String(on)); }
 
 function commitTime(id){ const c=cur[id]; if(c && c.t0!=null){ c.secs+=Math.min(1800, (Date.now()-c.t0)/1000); c.t0=null; } }
-function saveProgress(id){ const c=cur[id]; if(!c || c.replay) return; store.progress[keyOf(id,c.size,c.num)]={st:c.st, m:c.moves, s:Math.round(c.secs+(c.t0!=null?(Date.now()-c.t0)/1000:0))}; saveStore(); }
+// b: the page's start has been counted (see countStart). It is kept with the page so a reader who comes back to a page part-done is not counted as starting it twice.
+function saveProgress(id){ const c=cur[id]; if(!c || c.replay) return; store.progress[keyOf(id,c.size,c.num)]=Object.assign({st:c.st, m:c.moves, s:Math.round(c.secs+(c.t0!=null?(Date.now()-c.t0)/1000:0))}, c.begun?{b:1}:null); saveStore(); }
 
 // The size a puzzle opens at when the reader has not picked one (a tab, the link from another game, the address, the arrows to another day):
 // the first size of that day's puzzle not solved yet, Easy first, and Easy again once all three are solved. It used to be the size last played,
@@ -1432,11 +1442,11 @@ function openPuzzle(id,size,num){
   if(!g.sizes.some(s=>s[0]===size)) size=startSize(id,num);
   num=numFor(g, Math.min(Math.max(1,num|0), TODAY_NUM));
   const pz=g.make(size,num), k=keyOf(id,size,num), res=store.results[k], prog=store.progress[k];
-  const c=cur[id]={size, num, pz, st:null, moves:0, secs:0, t0:null, won:false, shown:false, replay:false};
+  const c=cur[id]={size, num, pz, st:null, moves:0, secs:0, t0:null, won:false, shown:false, replay:false, begun:false};
   if(res){ c.st=g.solved(pz); if(res.w) Object.assign(c.st, JSON.parse(JSON.stringify(res.w))); c.moves=res.m; c.secs=res.s||0; c.won=true; c.shown=true; }
-  else if(prog && g.valid(pz,prog.st)){ c.st=prog.st; c.moves=prog.m|0; c.secs=prog.s|0; }
+  else if(prog && g.valid(pz,prog.st)){ c.st=prog.st; c.moves=prog.m|0; c.secs=prog.s|0; c.begun=prog.b===1; }
   else c.st=g.fresh(pz);
-  g.norm(c.st); c.stage=null; c.started=c.moves>0;
+  g.norm(c.st); c.stage=null; c.started=c.moves>0 || c.begun;
   g.mount(part(id,"board"), pz); restart(part(id,"wrap"),"deal");
   part(id,"sheet").classList.toggle("still", c.won); part(id,"stamp").style.removeProperty("--sd");
   if(!helped[id]){ helped[id]=1; showHelp(id, !Object.keys(store.results).some(x=>x.startsWith(id+":"))); }   // the how-to opens by itself until a first page is solved
@@ -1522,7 +1532,7 @@ function win(id){
     store.results[k]={m:c.moves, p:c.pz.par, s:secs, d:TODAY, t:c.num===numFor(g,TODAY_NUM)?1:0, w:g.wear(c.st)};
     delete store.progress[k]; saveStore();
     track("solve",{game:id, size:c.size, num:c.num, moves:c.moves, over:c.moves-c.pz.par, time:timeBand(secs), wear:g.stage(c.pz,c.st), day:c.num===numFor(g,TODAY_NUM)?"same day":"archive"});
-    countSend(id, c.size, c.num, c.moves);
+    countSend(id, c.size, c.num, c.moves, c.begun);
   }
   const delay=calm() ? 0 : g.winDelay(c.pz), clean=c.moves<=c.pz.min && g.stage(c.pz,c.st)===0;
   part(id,"sheet").classList.remove("still"); part(id,"stamp").style.setProperty("--sd", Math.max(0,delay-320)+"ms");

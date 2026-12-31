@@ -2,17 +2,21 @@
 
 The small service behind "Everyone so far" on [puzzles.hollistonledger.com](https://puzzles.hollistonledger.com), from The Holliston Ledger.
 
-It does two things: takes in a solve, and hands back a puzzle's totals.
+It does three things: takes in a start, takes in a solve, and hands back a puzzle's totals.
 
 ## What it keeps
 
 One line per puzzle, game, size and number of moves, with a count. For example: No. 12, The Fold, easy, 3 folds: 14. Hogwash is weekly, so its solves are kept under the number of the day its week began, and its "moves" are filings.
 
+One more line per puzzle, game and size, with two counts: how many readers began the page (made a first move on it), and how many of those went on to solve it. For example: No. 12, The Fold, hard: 20 began, 14 finished. The second over the first is the share who finish a page they began, which is the plainest sign of how hard it was.
+
+The totals for a puzzle (`/totals?p=no-012`, or `preview` before the first day) carry all three: `totals` by number of moves, `started` and `finished`. Starts were first counted on December 30, 2026. A solve from before then, or from a copy of the page older than that, is in `totals` but is not a finish.
+
 It keeps no names, no reader or device identifiers, no network addresses and no logs of its own.
 
 ## How it is guarded
 
-- Only the puzzle page may send a solve from a browser.
+- Only the puzzle page may send a start or a solve from a browser.
 - It accepts only a puzzle that exists: "preview" before the first day, then No. 1 through the current number.
 - Moves must be a whole number; a very long game is counted as 200.
 
