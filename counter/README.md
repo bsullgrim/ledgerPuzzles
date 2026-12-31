@@ -2,7 +2,9 @@
 
 The small service behind "Everyone so far" on [puzzles.hollistonledger.com](https://puzzles.hollistonledger.com), from The Holliston Ledger.
 
-It does three things: takes in a start, takes in a solve, and hands back a puzzle's totals.
+It does three things for the count: takes in a start, takes in a solve, and hands back a puzzle's totals.
+
+It also does one thing that is not counting. It reads the Ledger's own public feed and hands the puzzle page the newest post's headline, subtitle, link and date (`/latest`), for the block at the foot of the page. A reader's browser asks only this service, so nothing loads from the newsletter's host until the reader taps the link. The feed is read at most once in fifteen minutes. Only a link to the Ledger's own site is ever passed along. Nothing about this is stored, and nothing about the reader is kept or sent on.
 
 ## What it keeps
 
@@ -15,6 +17,8 @@ The totals for a puzzle (`/totals?p=no-012`, or `preview` before the first day) 
 It keeps no names, no reader or device identifiers, no network addresses and no logs of its own.
 
 ## How it is guarded
+
+(These are about the count. `/latest` takes nothing in: it only gives out what the Ledger has already published.)
 
 - Only the puzzle page may send a start or a solve from a browser.
 - It accepts only a puzzle that exists: "preview" before the first day, then No. 1 through the current number.

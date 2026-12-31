@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,9 +10,9 @@ import { join } from "node:path";
 const SITE = "https://puzzles.hollistonledger.com";
 let port = 8801;
 
-async function start(when, dir) {
+async function start(when, dir, feed) {
   const p = port++, base = "http://127.0.0.1:" + p;
-  const child = spawn("npx", ["wrangler", "dev", "--port", String(p), "--ip", "127.0.0.1", "--persist-to", dir, "--var", "TEST_NOW:" + when],
+  const child = spawn("npx", ["wrangler", "dev", "--port", String(p), "--ip", "127.0.0.1", "--persist-to", dir, "--var", "TEST_NOW:" + when].concat(feed ? ["--var", "FEED_URL:" + feed] : []),
     { cwd: new URL("..", import.meta.url).pathname, env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" }, stdio: "ignore", detached: true });
   for (let i = 0; i < 80; i++) {
     await new Promise(r => setTimeout(r, 500));
@@ -128,4 +129,36 @@ test("before the launch: only the preview exists", async () => {
     assert.equal((await solve(s.base, { p: "no-001", g: "fold", s: "easy", m: 2 })).status, 400);
     assert.equal((await fetch(s.base + "/totals?p=no-001")).status, 400);
   } finally { s.stop(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("the newest post: read from the feed, held, and passed to the puzzle page only as a headline, a subtitle, a link and a date", async () => {
+  // a feed of the test's own, which can be made to fail, and which counts how often it is read
+  let reads = 0, mode = "ok";
+  const xml = '<?xml version="1.0"?><rss version="2.0"><channel><title>The Holliston Ledger</title><item><title><![CDATA[A sample headline]]></title><description><![CDATA[A sample subtitle.]]></description><link>https://www.hollistonledger.com/p/a-sample?utm_source=rss</link><pubDate>Thu, 31 Dec 2026 12:00:22 GMT</pubDate><content:encoded><![CDATA[<p>The whole article.</p>]]></content:encoded></item></channel></rss>';
+  const feed = createServer((req, res) => { reads++; if (mode === "ok") { res.writeHead(200, { "Content-Type": "application/rss+xml" }); res.end(xml); } else { res.writeHead(503); res.end("Just a moment..."); } });
+  await new Promise(r => feed.listen(8791, "127.0.0.1", r));
+  const dir = mkdtempSync(join(tmpdir(), "ctr-")), dir2 = mkdtempSync(join(tmpdir(), "ctr-"));
+  let s = await start("2026-12-31T15:00:00Z", dir, "http://127.0.0.1:8791/feed"), down = null;
+  try {
+    const r = await fetch(s.base + "/latest", { headers: { Origin: SITE } });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("access-control-allow-origin"), SITE);
+    assert.equal(r.headers.get("cache-control"), "public, max-age=300");
+    assert.deepEqual(await r.json(), { title: "A sample headline", subtitle: "A sample subtitle.", url: "https://www.hollistonledger.com/p/a-sample", date: "2026-12-31T12:00:22.000Z" });
+    assert.equal((await fetch(s.base + "/latest", { headers: { Origin: "https://example.com" } })).headers.get("access-control-allow-origin"), null);   // another site's page cannot read it
+    // twenty more readers: the feed is not read again, and it going down changes nothing for them
+    mode = "down";
+    const more = await Promise.all(Array.from({ length: 20 }, () => fetch(s.base + "/latest", { headers: { Origin: SITE } }).then(x => x.json())));
+    assert.ok(more.every(m => m.title === "A sample headline"));
+    assert.equal(reads, 1);
+    assert.equal((await fetch(s.base + "/latest", { method: "POST", headers: { Origin: SITE } })).status, 404);
+    // the counter is untouched by any of it
+    assert.equal((await fetch(s.base + "/totals?p=preview")).status, 200);
+    // a service that has never been able to read the feed answers with nothing, and the page shows nothing
+    down = await start("2026-12-31T15:00:00Z", dir2, "http://127.0.0.1:8791/feed");
+    const none = await fetch(down.base + "/latest", { headers: { Origin: SITE } });
+    assert.equal(none.status, 204); assert.equal(await none.text(), "");
+    assert.equal((await fetch(down.base + "/latest", { headers: { Origin: SITE } })).status, 204);
+    assert.equal(reads, 2);                                                           // and it does not hammer a feed that is down
+  } finally { s.stop(); if (down) down.stop(); feed.close(); rmSync(dir, { recursive: true, force: true }); rmSync(dir2, { recursive: true, force: true }); }
 });

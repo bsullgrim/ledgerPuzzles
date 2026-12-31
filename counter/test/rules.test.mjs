@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanSolve, cleanStart, easternDate, numberAt, puzzleOk, shape, MAX_MOVES } from "../src/rules.js";
+import { cleanSolve, cleanStart, latestOf, easternDate, numberAt, puzzleOk, shape, MAX_MOVES } from "../src/rules.js";
 
 const at = s => Date.parse(s);
 
@@ -73,4 +73,29 @@ test("the shape the page reads", () => {
   const both = shape("no-003", [{ game: "fold", size: "easy", moves: 2, n: 9 }], [{ game: "fold", size: "easy", n: 14, done: 9 }, { game: "balance", size: "6", n: 5, done: 0 }, { game: "other", size: "x", n: 3, done: 3 }, { game: "constructor", size: "x", n: 1, done: 1 }]);
   assert.deepEqual(both.started, { ...none, "fold/easy": 14, "balance/6": 5 });
   assert.deepEqual(both.finished, { ...none, "fold/easy": 9 });
+});
+
+test("the newest post, read from the feed", () => {
+  const feed = items => '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title><![CDATA[The Holliston Ledger]]></title><link>https://www.hollistonledger.com</link>' + items.join("") + "</channel></rss>";
+  const item = (title, sub, link, date) => "<item><title>" + title + "</title><description>" + sub + "</description><link>" + link + "</link><guid isPermaLink=\"false\">" + link + "</guid><pubDate>" + date + "</pubDate><enclosure url=\"https://example.com/x.jpg\" length=\"0\" type=\"image/jpeg\"/><content:encoded><![CDATA[<p>The whole article, with <a href=\"https://example.com\">a link</a>.</p>]]></content:encoded></item>";
+  const older = item("<![CDATA[An older post]]>", "<![CDATA[Its subtitle]]>", "https://www.hollistonledger.com/p/older", "Tue, 29 Dec 2026 12:00:00 GMT");
+  // the first item is the newest; the wrapper comes off, and the link loses its tracking tail
+  assert.deepEqual(latestOf(feed([item("<![CDATA[A sample headline & a second clause]]>", "<![CDATA[A sample subtitle, with a \u201cquote\u201d.]]>", "https://www.hollistonledger.com/p/a-sample?utm_source=rss&utm_medium=feed", "Thu, 31 Dec 2026 12:00:22 GMT"), older])),
+    { title: "A sample headline & a second clause", subtitle: "A sample subtitle, with a \u201cquote\u201d.", url: "https://www.hollistonledger.com/p/a-sample", date: "2026-12-31T12:00:22.000Z" });
+  // a feed that writes its text plainly, with entities and stray markup, reads the same
+  assert.deepEqual(latestOf(feed([item("A sample headline &amp; a second clause", "A sample subtitle, with a &#8220;quote&#8221;.  <b>Bold</b>\n", "https://www.hollistonledger.com/p/a-sample", "Thu, 31 Dec 2026 12:00:22 GMT")])),
+    { title: "A sample headline & a second clause", subtitle: "A sample subtitle, with a \u201cquote\u201d. Bold", url: "https://www.hollistonledger.com/p/a-sample", date: "2026-12-31T12:00:22.000Z" });
+  // nothing in a title can become markup on the page: tags are dropped here, and the page sets it as text
+  assert.equal(latestOf(feed([item("<![CDATA[Hello <script>alert(1)</script> there]]>", "x", "https://www.hollistonledger.com/p/a", "x")])).title, "Hello alert(1) there");
+  // a subtitle that only repeats the headline is dropped; a date that cannot be read is left out; a long headline is cut with an ellipsis
+  const odd = latestOf(feed([item("Same", "Same", "https://hollistonledger.com/p/same", "sometime")]));
+  assert.deepEqual(odd, { title: "Same", subtitle: "", url: "https://hollistonledger.com/p/same", date: "" });
+  const long = latestOf(feed([item("word ".repeat(80), "x", "https://www.hollistonledger.com/p/long", "Thu, 31 Dec 2026 12:00:22 GMT")]));
+  assert.ok(long.title.length <= 160 && long.title.endsWith("\u2026"));
+  // only a link to the Ledger's own site is passed along
+  for (const link of ["https://example.com/p/a", "http://www.hollistonledger.com/p/a", "https://www.hollistonledger.com.example.com/p/a", "https://examplehollistonledger.com/p/a", "javascript:alert(1)", "https://user:pw@www.hollistonledger.com/p/a", "", "not a link"])
+    assert.equal(latestOf(feed([item("A title", "A subtitle", link, "Thu, 31 Dec 2026 12:00:22 GMT")])), null, link);
+  // and a feed with nothing to show gives nothing
+  for (const bad of [feed([]), feed([item("", "A subtitle", "https://www.hollistonledger.com/p/a", "x")]), "", "<html><body>Just a moment...</body></html>", null, undefined, 42, {}])
+    assert.equal(latestOf(bad), null, String(bad).slice(0, 40));
 });

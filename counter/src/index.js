@@ -7,11 +7,13 @@
 //
 //   GET  /            "ok", to see that it is up
 //   GET  /totals?p=   the totals for one puzzle ("preview" or "no-012")
+//   GET  /latest      the Ledger's newest post, read from the Ledger's own public feed: its headline, subtitle, link and date.
+//                     The page shows it at its foot. Nothing about the reader is kept or passed on, and nothing is stored.
 //   POST /start       one start, a reader's first move on a page: {"p":"no-012","g":"fold","s":"easy"}
 //   POST /solve       one solve: {"p":"no-012","g":"fold","s":"easy","m":3,"b":1}; answers with the new totals.
 //                     "b":1 says the page sent this reader's start too, so the solve also counts as a finish.
 import { DurableObject } from "cloudflare:workers";
-import { SITE, cleanSolve, cleanStart, puzzleOk, shape } from "./rules.js";
+import { FEED, SITE, cleanSolve, cleanStart, latestOf, puzzleOk, shape } from "./rules.js";
 
 const HOLD = 20 * 1000;               // how long one running copy of the service reuses a puzzle's totals
 const held = new Map();               // puzzle -> { at, body }
@@ -50,6 +52,24 @@ export class Tally extends DurableObject {
 
 const tally = env => env.TALLY.get(env.TALLY.idFromName("ledger-puzzles"));
 
+// The Ledger's newest post. The feed is read at most once in fifteen minutes; if a read fails, the last good answer stands.
+// FEED_URL is set only when the tests run the service against a feed of their own. It is never set on Cloudflare.
+const FRESH = 15 * 60 * 1000;
+let post = { at: 0, body: null, asking: null };
+async function newest(env) {
+  if (Date.now() - post.at < FRESH) return post.body;
+  if (!post.asking) post.asking = (async () => {
+    try {
+      const r = await fetch(env.FEED_URL || FEED, { headers: { "Accept": "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8", "User-Agent": "LedgerPuzzles/1.0 (+" + SITE + ")" }, signal: AbortSignal.timeout(6000) });
+      const found = r.ok ? latestOf(await r.text()) : null;
+      if (found) post.body = found;
+    } catch (_) {}
+    post.at = Date.now(); post.asking = null;         // a failed read is not tried again for fifteen minutes either
+    return post.body;
+  })();
+  return post.asking;
+}
+
 export default {
   async fetch(request, env) {
     // TEST_NOW is set only when the tests run the service on a chosen date. It is never set on Cloudflare.
@@ -66,6 +86,11 @@ export default {
 
       if ((url.pathname === "/" || url.pathname === "/health") && request.method === "GET")
         return send(200, "Ledger Puzzles counter: ok\n");
+
+      if (url.pathname === "/latest" && request.method === "GET") {
+        const body = await newest(env);
+        return body ? send(200, body, { "Cache-Control": "public, max-age=300" }) : send(204, null);
+      }
 
       if (url.pathname === "/totals" && request.method === "GET") {
         const p = url.searchParams.get("p");

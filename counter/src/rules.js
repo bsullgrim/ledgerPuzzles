@@ -54,6 +54,35 @@ export function cleanStart(body, ms) {
   return { p, g, s };
 }
 
+// ---- the Ledger's latest post, for the line at the foot of the puzzle page ----
+// The Ledger's own public feed. The service reads it, so a reader's browser asks nobody but this service.
+export const FEED = "https://www.hollistonledger.com/feed";
+const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "\u2014", ndash: "\u2013", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", hellip: "\u2026" };
+// Plain text from a piece of the feed: out of its CDATA wrapper, tags dropped, entities read, white space pulled together.
+function plain(t, max) {
+  let s = String(t || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, " ");
+  s = s.replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,8});/gi, (m, e) => {
+    if (e[0] !== "#") return Object.prototype.hasOwnProperty.call(NAMED, e.toLowerCase()) ? NAMED[e.toLowerCase()] : m;
+    const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n > 31 && n < 0x110000 && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " "; });
+  s = s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  return s.length > max ? s.slice(0, max - 1).trimEnd() + "\u2026" : s;
+}
+// The newest post in the feed: { title, subtitle, url, date }, or null if the feed does not hold one the page should show.
+// Only a link to the Ledger's own site is passed along, so the service cannot be made to point readers anywhere else.
+export function latestOf(xml) {
+  if (typeof xml !== "string" || xml.length > 5000000) return null;
+  const item = /<item[\s>][\s\S]*?<\/item>/i.exec(xml);
+  if (!item) return null;
+  const part = name => { const m = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i").exec(item[0]); return m ? m[1] : ""; };
+  const title = plain(part("title"), 160), subtitle = plain(part("description"), 240), link = plain(part("link"), 500);
+  let url; try { url = new URL(link); } catch (_) { return null; }
+  if (url.protocol !== "https:" || !(url.hostname === "hollistonledger.com" || url.hostname.endsWith(".hollistonledger.com")) || url.username || url.password) return null;
+  if (!title) return null;
+  const when = Date.parse(plain(part("pubDate"), 80));
+  return { title, subtitle: subtitle === title ? "" : subtitle, url: url.origin + url.pathname, date: Number.isFinite(when) ? new Date(when).toISOString() : "" };
+}
+
 // Rows from storage -> what the page reads, with every size present:
 //   totals:   { "fold/easy": { "2": 9, "3": 4 }, ... }   solves, by number of moves
 //   started:  { "fold/easy": 14, ... }                   readers who made a first move on the page

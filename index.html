@@ -291,6 +291,15 @@ h2{font:700 22px/1.2 "Libre Baskerville",Georgia,serif;margin:0}
 .times{margin:0;font-size:13.5px}
 .foot{margin-top:26px;padding-top:12px;border-top:1px solid var(--rule);color:var(--muted);font-size:12.5px}
 .foot p{margin:0}
+/* the Ledger's newest post, at the head of the footer: one block, all of it the link */
+.latest{display:block;margin:0 0 12px;padding:2px 0 14px;border-bottom:1px solid var(--rule);color:var(--muted);text-decoration:none}
+.latest span,.latest b{display:block}
+.latest-kick{font-size:12.5px}
+.latest-head{margin-top:3px;color:var(--ink);font-size:16px;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere}
+.latest-sub{margin-top:3px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+.latest-date{margin-top:5px;font-size:12.5px}
+.latest:hover .latest-head,.latest:focus-visible .latest-head{text-decoration:underline;text-underline-offset:3px}
+.latest:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---- Column Inch: only what the rest of the page's styles don't already give. Every name here starts ci- so nothing collides. ---- */
@@ -613,6 +622,12 @@ button.hg-cell:not(:disabled):active{transform:scale(.9)}
 </section>
 </main>
 <footer class="foot">
+  <a class="latest" data-el="latest" target="_blank" rel="noopener" hidden>
+    <span class="latest-kick">The latest from The Holliston Ledger</span>
+    <b class="latest-head"></b>
+    <span class="latest-sub"></span>
+    <span class="latest-date"></span>
+  </a>
   <p>From <a href="https://www.hollistonledger.com">The Holliston Ledger</a>. Plays are counted without names.</p>
   <p>The Holliston Hogs are made up, and so is everything they say. Hogs drawn with AI for The Holliston Ledger.</p>
 </footer>
@@ -705,6 +720,28 @@ const countCache=new Map(), countFlying=new Map(); let countBusy=Promise.resolve
 // Give up on the counter after eight seconds, so a stalled request never holds anything else up.
 const countWait=()=>typeof AbortSignal!=="undefined" && AbortSignal.timeout ? {signal:AbortSignal.timeout(8000)} : {};
 function countKeep(j){ if(j && j.totals && typeof j.p==="string"){ countCache.set(j.p,{at:Date.now(), totals:j.totals}); return j.totals; } return null; }
+// The Ledger's newest post, at the foot of the page: its headline, subtitle and date, linked to the post (Ben, December 31, 2026:
+// "Embed the latest ledger post in the footer of the puzzle page?"). The Ledger's own service reads the Ledger's public feed and
+// hands these four things over, so a reader's browser asks nobody else, and nothing loads from the newsletter's host until the
+// reader taps the link. If the service has nothing to give, the block stays out of sight.
+function showLatest(){
+  if(!counted()) return;
+  const box=document.querySelector('[data-el="latest"]'); if(!box) return;
+  try{
+    fetch(COUNTER+"/latest", countWait()).then(r=>r.status===200 ? r.json() : null).then(j=>{
+      if(!j || typeof j.title!=="string" || !j.title.trim() || typeof j.url!=="string") return;
+      let u; try{ u=new URL(j.url); }catch(_){ return; }
+      if(u.protocol!=="https:" || !(u.hostname==="hollistonledger.com" || u.hostname.endsWith(".hollistonledger.com"))) return;   // only ever a link to the Ledger
+      u.search="?utm_source=puzzles"; u.hash=""; box.href=u.href;
+      const when=typeof j.date==="string" && j.date ? new Date(j.date) : null;
+      $(".latest-head",box).textContent=j.title.trim();
+      $(".latest-sub",box).textContent=typeof j.subtitle==="string" ? j.subtitle.trim() : ""; $(".latest-sub",box).hidden=!$(".latest-sub",box).textContent;
+      // the day it came out, spelled out, in Holliston's time
+      $(".latest-date",box).textContent=when && !isNaN(when) ? new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York", weekday:"long", month:"long", day:"numeric"}).format(when) : ""; $(".latest-date",box).hidden=!$(".latest-date",box).textContent;
+      box.hidden=false;
+    }).catch(()=>null);
+  }catch(_){}
+}
 // One start: a reader's first move on a page. Set beside the solves, it gives the share of readers who finish a page they began,
 // which says more about how hard a page is than the moves of those who got through it (Ben, December 30, 2026).
 // Nothing is read back, and nothing waits on it.
@@ -1721,7 +1758,7 @@ function boot(){
   document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ for(const id in cur){ commitTime(id); saveProgress(id); } } else newDay(); });
   addEventListener("pagehide", ()=>{ for(const id in cur){ commitTime(id); saveProgress(id); } });
   const flusher=setInterval(gcFlush, 1000); setTimeout(()=>clearInterval(flusher), 20000);
-  renderHome(); route();
+  renderHome(); route(); showLatest();
 }
 boot();
 
